@@ -1,6 +1,7 @@
 // Sign-in: choose ฝ่าย, then แผนก (or HRS), then type the password.
 import { esc, ICONS, LOGO, HRS, DIVISIONS, errorMessage } from '../ui.js';
 import * as anim from '../anim.js';
+import { mountMascot } from '../mascot.js';
 
 const HRS_ID = 'hrs';
 const LAST_KEY = 'candidate-pool-last-login';
@@ -97,6 +98,7 @@ export function mountLogin(root, { store, go }) {
         </section>
       </main>
       <footer class="login-foot">
+        <div class="mascot-slot" data-mascot></div>
         <a class="btn btn-sm" href="guide.html" target="_blank" rel="noopener" title="เปิดคู่มือในแท็บใหม่">${ICONS.doc} คู่มือการใช้งาน</a>
       </footer>
     </div>`;
@@ -109,6 +111,7 @@ export function mountLogin(root, { store, go }) {
     }
     root.querySelectorAll('[data-float]').forEach((el, i) => anim.float(el, { delay: i * 900 }));
     anim.spin(root.querySelector('.ring'));
+    mountMascot(root.querySelector("[data-mascot]"));
   }
 
   root.onchange = (e) => {

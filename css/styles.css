@@ -476,7 +476,7 @@ tbody th { color: var(--ink); border-top: 1px solid #EFEDE7; }
 .icon-only { width: 44px; padding: 0; justify-content: center; }
 .sal-tag { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 999px; background: #FFF6D6; color: #6B4E00; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .card-tags:empty { display: none; }
-.login-foot { display: flex; justify-content: flex-end; padding: 0 clamp(16px, 4vw, 56px) 24px; }
+.login-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 0 clamp(16px, 4vw, 56px) 24px; }
 .compare-item input { cursor: pointer; }
 /* Executive Decision in the HRS table: a status pill that opens a list of statuses */
 .decision-select { appearance: none; -webkit-appearance: none; border: 0; border-radius: 999px; padding: 6px 30px 6px 14px; min-height: 34px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap;
@@ -522,3 +522,40 @@ tbody th { color: var(--ink); border-top: 1px solid #EFEDE7; }
 .daybars-mini { height: 64px; }
 .usage-matrix td:last-child, .usage-matrix tfoot td, .usage-matrix tfoot th { background: var(--soft); }
 .usage-matrix tfoot th { text-align: left; }
+
+/* ---------- mascot (js/mascot.js) ---------- */
+.mascot-slot { position: relative; min-height: 92px; display: flex; align-items: flex-end; }
+.mascot { --mx: 0px; --mface: 1; --mdur: 0ms; --msize: 72px; position: relative; width: 100%; height: calc(var(--msize) * 14 / 16 + 34px); }
+.mascot-body { position: absolute; left: 0; bottom: 0; width: var(--msize); height: calc(var(--msize) * 14 / 16); padding: 0; border: 0; background: none; cursor: pointer; transform: translateX(var(--mx)); transition: transform var(--mdur) linear; }
+.mascot-body svg { display: block; width: 100%; height: 100%; transform: scaleX(var(--mface)); overflow: visible; }
+.mascot-body rect { transition: fill 160ms steps(2); }
+.mascot-body:focus-visible { outline: 3px solid var(--violet); outline-offset: 4px; border-radius: 8px; }
+.mascot.poof .mascot-body svg { animation: mascot-poof 420ms cubic-bezier(.3,1.6,.5,1); }
+@keyframes mascot-poof { 0% { scale: 1 1; } 35% { scale: 1.18 .82; } 70% { scale: .92 1.1; } 100% { scale: 1 1; } }
+.mascot-bubble { position: absolute; left: 0; bottom: calc(var(--msize) * 14 / 16 + 6px); transform: translateX(calc(var(--mx) + var(--msize) / 2 - 50%)) translateY(6px); transition: opacity 200ms, transform 200ms; opacity: 0; pointer-events: none; white-space: nowrap; padding: 4px 10px; border-radius: 999px; background: #fff; color: var(--ink); font-size: 12px; font-weight: 700; box-shadow: 0 6px 16px rgba(17,17,17,.18); }
+.mascot.talking .mascot-bubble { opacity: 1; transform: translateX(calc(var(--mx) + var(--msize) / 2 - 50%)); }
+.sidebar .mascot-slot { margin-top: auto; position: sticky; bottom: 16px; }
+.login-foot .mascot-slot { flex: 0 1 320px; min-height: 0; }
+.login-foot .mascot { --msize: 88px; }
+@media (max-width: 860px) { .sidebar .mascot-slot { display: none; } }
+/* On a wide screen the sign-in cat stays in the window's bottom-left corner, so it is seen without scrolling. */
+@media (min-width: 900px) {
+  .login-foot .mascot-slot { position: fixed; left: clamp(16px, 4vw, 56px); bottom: 12px; width: 320px; z-index: 5; pointer-events: none; }
+  .login-foot .mascot-body { pointer-events: auto; }
+}
+/* Mascot playing: a butterfly flutters over the cat, which hops after it. */
+.mascot-fly { position: absolute; left: 0; bottom: calc(var(--msize) * 0.62); width: calc(var(--msize) * 0.3); height: calc(var(--msize) * 0.3 * 4 / 7); transform: translateX(calc(var(--mx) + var(--msize) * 0.35)); opacity: 0; pointer-events: none; transition: opacity 300ms; }
+.mascot-fly svg { display: block; width: 100%; height: 100%; animation: mascot-flap 180ms steps(2) infinite alternate; }
+.mascot.playing .mascot-fly { opacity: 1; }
+.mascot.playing .mascot-fly svg { animation: mascot-flap 180ms steps(2) infinite alternate, mascot-flutter 2.8s ease-in-out infinite; }
+@keyframes mascot-flap { from { scale: 1 1; } to { scale: .35 1; } }
+@keyframes mascot-flutter {
+  0%   { translate: 0 0; }
+  20%  { translate: calc(var(--msize) * .55) calc(var(--msize) * -.25); }
+  40%  { translate: calc(var(--msize) * .2) calc(var(--msize) * -.5); }
+  60%  { translate: calc(var(--msize) * -.45) calc(var(--msize) * -.2); }
+  80%  { translate: calc(var(--msize) * -.2) calc(var(--msize) * .05); }
+  100% { translate: 0 0; }
+}
+.mascot.hop .mascot-body svg { animation: mascot-hop 400ms ease-out; }
+@keyframes mascot-hop { 0%, 100% { translate: 0 0; } 45% { translate: 0 -22%; } }

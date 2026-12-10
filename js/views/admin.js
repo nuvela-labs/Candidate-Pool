@@ -6,6 +6,7 @@ import {
   confirmDialog, errorMessage, isNew, NEW_BADGE, holdLeft, DIVISIONS, setOrg, isWebUrl, goHome, matchColor, candScore, NOTE_FROM, nextCandidateIds, preTag, scoreNote, menuHTML
 } from '../ui.js';
 import * as anim from '../anim.js';
+import { mountMascot } from '../mascot.js';
 import { newFilterState, positionsOf, applyFilters, groupByPosition, filterBarHTML, updateFilter } from '../filters.js';
 import { CONFIG } from '../config.js';
 import { openInterviewForm, showInterviewDetail } from '../interview.js';
@@ -358,6 +359,7 @@ export function mountAdmin(root, { store, session, signOut, onCleanup }) {
         <nav aria-label="เมนูหลังบ้าน">
           ${TABS.map((t) => `<button type="button" data-tab="${t.key}" ${st.tab === t.key ? 'aria-current="page"' : ''}><span aria-hidden="true" style="width:12px;height:12px;border-radius:${t.shape};background:${t.dot}"></span>${t.label}${t.key === 'overview' && reqCount ? `<span class="bell-count" style="position:static;margin-left:auto">${reqCount}</span>` : ''}</button>`).join('')}
         </nav>
+        <div class="mascot-slot" data-mascot></div>
       </aside>
       <main class="admin-main">
         <div class="account-bar">
@@ -393,6 +395,7 @@ export function mountAdmin(root, { store, session, signOut, onCleanup }) {
       </main>
     </div>`;
 
+    mountMascot(root.querySelector("[data-mascot]"));
     if (st.animate && !st.loading) {
       anim.enter(root.querySelectorAll('[data-enter]'));
       anim.pop(root.querySelectorAll('.kpi'), { step: 60 });
