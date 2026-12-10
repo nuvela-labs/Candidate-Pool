@@ -45,14 +45,14 @@ export function mountLogin(root, { store, go }) {
       </header>
       <main class="login-main">
         <section class="hero" aria-labelledby="hero-title">
-          <span class="eyebrow" data-enter><span class="dot" style="background:#5B3DF5;width:8px;height:8px"></span>ตลาดกลางผู้สมัคร สำหรับ Line Manager</span>
-          <h1 id="hero-title" data-enter>คัดคนที่ใช่<br>ให้งานมีคุณภาพ</h1>
+          <span class="eyebrow" data-enter><span class="dot" style="background:#5B3DF5;width:8px;height:8px"></span>สื่อกลางการสรรหา ให้ตรงใจ</span>
+          <h1 id="hero-title" data-enter>คัดคนที่ใช่<br>ให้ทีมของคุณ</h1>
           <p class="hero-lead" data-enter>เลือกผู้สมัครจาก Candidate Pool ที่ ${esc(HRS)} คัดกรองแล้ว เข้า Pool ของแผนกคุณ เปรียบเทียบ ตัดสินใจ และนัดสัมภาษณ์ได้ในที่เดียว</p>
           <div class="shapes" aria-hidden="true">
             <div class="shape-grid">${TILES}</div>
             <div class="float-chip" data-float style="left:6%;top:-26px">
               <span class="avatar" style="width:40px;height:40px;font-size:16px;border-radius:999px;background:#5B3DF5;color:#fff">✓</span>
-              <span style="display:flex;flex-direction:column"><strong>ผ่านการคัดกรองโดย ${esc(HRS)}</strong><span class="muted" style="font-size:13px">พร้อมให้แผนกเลือก</span></span>
+              <span style="display:flex;flex-direction:column"><strong>ผู้สมัครผ่านการ Pre interview โดย Recruiter</strong><span class="muted" style="font-size:13px">พร้อมให้แผนกเลือก</span></span>
             </div>
             <div class="float-chip dark" data-float style="right:4%;bottom:-22px"><span style="color:#C8F169;display:flex">${ICONS.calendar}</span><strong style="font-weight:600">นัดสัมภาษณ์ Online / Onsite</strong></div>
           </div>
