@@ -1,0 +1,37 @@
+# Keeps the Supabase project from pausing. A free-plan project pauses after about a week
+# with no activity, and then nobody can sign in. This runs a tiny database read every two
+# days with the public publishable key (the same one the site uses, from js/config.js).
+# Row-level security still applies, so the request reads nothing it should not.
+# If the project cannot be reached (already paused), the run fails and GitHub emails the
+# repository owner: restore the project in the Supabase dashboard.
+name: Keep Supabase awake
+
+on:
+  schedule:
+    - cron: '17 1 */2 * *'   # every 2 days, 08:17 Bangkok time
+  workflow_dispatch:          # "Run workflow" button on the Actions tab
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: js/config.js
+          sparse-checkout-cone-mode: false
+      - name: Query the database
+        run: |
+          url=$(grep -oE "supabaseUrl: *'[^']+'" js/config.js | cut -d"'" -f2)
+          key=$(grep -oE "supabaseAnonKey: *'[^']+'" js/config.js | cut -d"'" -f2)
+          if [ -z "$url" ] || [ -z "$key" ]; then echo "Supabase URL or key not found in js/config.js"; exit 1; fi
+          code=$(curl -s -o /dev/null -w '%{http_code}' -m 30 --retry 3 --retry-delay 10 \
+            "$url/rest/v1/candidates?select=id&limit=1" -H "apikey: $key" -H "Authorization: Bearer $key" || true)
+          echo "Supabase answered HTTP $code"
+          if [ "$code" = "000" ] || [ "$code" -ge 500 ]; then
+            echo "::error::Supabase cannot be reached. The project may be paused: open the Supabase dashboard and press Restore project."
+            exit 1
+          fi

@@ -19,6 +19,18 @@ async function sb() {
   return client;
 }
 
+// Sign-in messages: only a rejected password says the password is wrong. A server that
+// cannot be reached (offline, or the Supabase project paused) says so instead.
+const OFFLINE = `เชื่อมต่อระบบไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่ ถ้ายังไม่ได้ กรุณาแจ้ง ${CONFIG.hrsName}`;
+function signInError(error) {
+  const status = Number(error.status) || 0;
+  const code = error.code || '';
+  if (code === 'invalid_credentials' || code === 'invalid_grant' || status === 400) return 'รหัสผ่านไม่ถูกต้อง';
+  if (status === 429 || code === 'over_request_rate_limit') return 'ลองเข้าสู่ระบบหลายครั้งเกินไป กรุณารอสักครู่แล้วลองใหม่';
+  if (code === 'user_banned') return `บัญชีนี้ถูกปิดใช้งาน กรุณาติดต่อ ${CONFIG.hrsName}`;
+  return OFFLINE;
+}
+
 const fromRow = (r) => ({
   id: r.id, name: r.name, position: r.position, age: r.age, experience: r.experience,
   education: r.education, company: r.company, cvUrl: r.cv_url,
@@ -169,13 +181,15 @@ export const supabaseStore = {
   },
 
   async signIn({ role, unit, password }) {
-    const c = await sb();
     if (role !== 'admin' && !unit) throw new Error('กรุณาเลือกแผนก');
     const email = accountEmail(role, unit);
     if (!password) throw new Error('กรุณาใส่รหัสผ่าน');
+    let c;
+    try { c = await sb(); } catch (e) { throw new Error(OFFLINE); }
     forget();
-    const { error } = await c.auth.signInWithPassword({ email, password });
-    if (error) throw new Error('รหัสผ่านไม่ถูกต้อง');
+    let error;
+    try { ({ error } = await c.auth.signInWithPassword({ email, password })); } catch (e) { throw new Error(OFFLINE); }
+    if (error) throw new Error(signInError(error));
     const p = await loadProfile();
     const fail = async (msg) => { await c.auth.signOut(); profile = null; throw new Error(msg); };
     if (!p) return fail(`บัญชีนี้ยังไม่ได้กำหนดสิทธิ์ กรุณาติดต่อ ${CONFIG.hrsName}`);
