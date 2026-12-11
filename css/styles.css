@@ -694,3 +694,37 @@ tbody th { color: var(--ink); border-top: 1px solid #EFEDE7; }
 .qr-code { width: min(300px, 70vw); height: auto; margin: 8px 0; border: 1px solid var(--line, #E4E2DC); border-radius: 12px; }
 .qr-link { max-width: 100%; padding: 8px 12px; border-radius: 10px; background: var(--soft); font-size: 12px; overflow-wrap: anywhere; }
 .qr-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 18px; }
+
+/* ---------- แบบทดสอบ: tick circles, bulk bar, compare window ---------- */
+.pick-cell { width: 44px; padding-right: 0 !important; }
+.pick { appearance: none; -webkit-appearance: none; display: inline-grid; place-items: center; width: 22px; height: 22px; margin: 0; border: 2px solid #B9B6AD; border-radius: 50%; background: #fff; cursor: pointer; vertical-align: middle; transition: border-color .15s, background .15s; }
+.pick:hover { border-color: var(--ink); }
+.pick:focus-visible { outline: 3px solid #8C73FF; outline-offset: 2px; }
+.pick:checked, .pick:indeterminate { border-color: #5B3DF5; background: #5B3DF5; }
+.pick:checked::after { content: ''; width: 9px; height: 5px; margin-top: -2px; border: solid #fff; border-width: 0 0 2.5px 2.5px; transform: rotate(-45deg); }
+.pick:indeterminate::after { content: ''; width: 10px; height: 2.5px; border-radius: 2px; background: #fff; }
+.pick:disabled { opacity: .4; cursor: default; }
+.test-table tr.is-picked td, .test-table tr.is-picked th { background: #F1EEFF; }
+.test-pick-bar { margin-bottom: 12px; }
+.test-pick-bar .btn { gap: 6px; }
+
+.cmp-cards { display: grid; grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.cmp-card { display: flex; gap: 10px; align-items: center; padding: 12px; border-radius: 18px; background: #fff; border: 2px solid var(--c); }
+.cmp-robot { flex: none; }
+.cmp-who { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.cmp-who strong { display: flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
+.cmp-who .muted { font-size: 13px; }
+.cmp-who .pill { align-self: flex-start; font-size: 12px; }
+.cmp-total b { font-size: 20px; }
+.cmp-dot { display: inline-block; flex: none; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; background: var(--c); vertical-align: middle; }
+.cmp-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.cmp-split .radar { display: block; width: 100%; max-width: 460px; margin: 0 auto; }
+.cmp-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; font-size: 13px; font-weight: 600; }
+.cmp-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.cmp-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.cmp-table th, .cmp-table td { padding: 8px 10px; border-bottom: 1px solid #ECEAE3; text-align: right; white-space: nowrap; }
+.cmp-table th:first-child { text-align: left; white-space: normal; min-width: 130px; }
+.cmp-table thead th { font-size: 13px; color: var(--muted); font-weight: 600; }
+.cmp-table tbody tr:last-child th, .cmp-table tbody tr:last-child td { border-bottom: 0; font-weight: 700; }
+.cmp-best { background: #E8FBC4; color: #2E4A00; font-weight: 700; border-radius: 8px; }
+@media (max-width: 560px) { .cmp-cards { grid-template-columns: minmax(0, 1fr); } }

@@ -11,7 +11,7 @@ import { CONFIG } from '../config.js';
 import { openInterviewForm, showInterviewDetail } from '../interview.js';
 import { calendarHTML, monthStart, shiftMonth } from '../calendar.js';
 import { usageHTML, usageSince, downloadUsageCsv } from './usage.js';
-import { testsHTML, testLink, filteredResponses, responseResultHTML, downloadTestCsv } from './tests.js';
+import { testsHTML, testLink, filteredResponses, pickedResponses, compareHTML, COMPARE_MIN, COMPARE_MAX, responseResultHTML, downloadTestCsv } from './tests.js';
 import { openCompare } from '../compare.js';
 import { bellHTML, openNotifications, watchNotifications } from '../notify.js';
 import { openProfile } from '../profile.js';
@@ -57,7 +57,7 @@ export function mountAdmin(root, { store, session, signOut, onCleanup }) {
     animate: true, month: monthStart(), f: newFilterState(),
     sel: new Set(), // candidate ids ticked on ผู้สมัครทั้งหมด, for bulk actions
     usage: { mode: 'all', days: 30, acct: '', events: [], loading: true, error: '' }, // การใช้งาน tab
-    tests: { list: [], loading: true, error: '', open: null, rows: [], rowsLoading: false, who: 'all', unit: '', q: '' } // แบบทดสอบ tab
+    tests: { list: [], loading: true, error: '', open: null, rows: [], rowsLoading: false, who: 'all', unit: '', q: '', sel: new Set() } // แบบทดสอบ tab (sel: ticked response ids)
   };
 
   // แบบทดสอบ tab: the tests (with answer counts), and the answers of the one being viewed.
@@ -426,6 +426,8 @@ export function mountAdmin(root, { store, session, signOut, onCleanup }) {
         </div>
       </main>
     </div>`;
+    // "Select all" shows a dash when only some rows are ticked (only settable from script).
+    root.querySelectorAll('input[data-mixed]').forEach((x) => { x.indeterminate = true; });
 
     if (st.animate && !st.loading) {
       anim.enter(root.querySelectorAll('[data-enter]'));
@@ -813,10 +815,10 @@ export function mountAdmin(root, { store, session, signOut, onCleanup }) {
       return downloadUsageCsv(u.acct ? u.events.filter((e) => (e.role === 'admin' ? HRS : e.unit) === u.acct) : u.events, u.days);
     }
     if ((el = t('[data-refresh]'))) { if (st.tab === 'usage') loadUsage(); if (st.tab === 'tests') loadTests(); return reload({ animate: true }); }
-    if ((el = t('[data-test-open]'))) { Object.assign(st.tests, { open: el.dataset.testOpen, who: 'all', unit: '', q: '', rows: [] }); st.animate = true; window.scrollTo(0, 0); return loadResponses(); }
+    if ((el = t('[data-test-open]'))) { Object.assign(st.tests, { open: el.dataset.testOpen, who: 'all', unit: '', q: '', rows: [], sel: new Set() }); st.animate = true; window.scrollTo(0, 0); return loadResponses(); }
     if ((el = t('[data-test-back]'))) { st.tests.open = null; st.animate = true; return render(); }
-    if ((el = t('[data-test-who]'))) { st.tests.who = el.dataset.testWho; return render(); }
-    if ((el = t('[data-test-unit-pick]'))) { st.tests.unit = el.dataset.testUnitPick; st.animate = true; window.scrollTo(0, 0); return render(); }
+    if ((el = t('[data-test-who]'))) { st.tests.who = el.dataset.testWho; st.tests.sel.clear(); return render(); }
+    if ((el = t('[data-test-unit-pick]'))) { st.tests.unit = el.dataset.testUnitPick; st.tests.sel.clear(); st.animate = true; window.scrollTo(0, 0); return render(); }
     if ((el = t('[data-test-copy]'))) {
       const link = testLink(el.dataset.testCopy);
       try { await navigator.clipboard.writeText(link); toast('คัดลอกลิงก์แบบทดสอบแล้ว'); } catch (ex) { prompt('คัดลอกลิงก์นี้', link); }
@@ -835,7 +837,41 @@ export function mountAdmin(root, { store, session, signOut, onCleanup }) {
       if (!r) return;
       const ok = await confirmDialog({ title: `ลบคำตอบของ ${r.takerName}?`, body: 'คำตอบและผลการประเมินนี้จะถูกลบถาวรและกู้คืนไม่ได้', confirm: 'ลบถาวร', danger: true });
       if (!ok) return;
-      try { await store.deleteAssessmentResponse(r.id); st.tests.rows = st.tests.rows.filter((x) => x !== r); const a = st.tests.list.find((x) => x.id === st.tests.open); if (a) a.count = Math.max(0, a.count - 1); toast('ลบคำตอบแล้ว'); render(); } catch (ex) { toast(errorMessage(ex)); }
+      try { await store.deleteAssessmentResponse(r.id); st.tests.rows = st.tests.rows.filter((x) => x !== r); st.tests.sel.delete(String(r.id)); const a = st.tests.list.find((x) => x.id === st.tests.open); if (a) a.count = Math.max(0, a.count - 1); toast('ลบคำตอบแล้ว'); render(); } catch (ex) { toast(errorMessage(ex)); }
+      return;
+    }
+    if ((el = t('[data-test-pick-clear]'))) { st.tests.sel.clear(); return render(); }
+    if ((el = t('[data-test-compare]'))) {
+      const rows = pickedResponses(st.tests);
+      if (rows.length < COMPARE_MIN || rows.length > COMPARE_MAX) return toast(`เปรียบเทียบได้ครั้งละ ${COMPARE_MIN}–${COMPARE_MAX} คน`);
+      const a = st.tests.list.find((x) => x.id === st.tests.open);
+      openModal(`
+        <div class="modal-head">
+          <h2 id="modal-title">เปรียบเทียบผล ${rows.length} คน</h2>
+          <button type="button" class="icon-btn" data-close aria-label="ปิด">${ICONS.close}</button>
+        </div>
+        ${compareHTML(a, rows)}`, null, { wide: true });
+      return;
+    }
+    if ((el = t('[data-test-del-picked]'))) {
+      const rows = pickedResponses(st.tests);
+      if (!rows.length) return;
+      const names = rows.map((r) => r.takerName);
+      const ok = await confirmDialog({
+        title: `ลบคำตอบที่เลือก ${rows.length} คน?`,
+        body: `${names.slice(0, 10).join(', ')}${names.length > 10 ? ` และอีก ${names.length - 10} คน` : ''} — คำตอบและผลการประเมินจะถูกลบถาวรและกู้คืนไม่ได้`,
+        confirm: `ลบถาวร ${rows.length} คน`, danger: true
+      });
+      if (!ok) return;
+      let done = 0, failed = 0, lastErr = null;
+      for (const r of rows) {
+        try { await store.deleteAssessmentResponse(r.id); done++; st.tests.rows = st.tests.rows.filter((x) => x !== r); st.tests.sel.delete(String(r.id)); }
+        catch (ex) { failed++; lastErr = ex; }
+      }
+      const a = st.tests.list.find((x) => x.id === st.tests.open);
+      if (a) a.count = Math.max(0, a.count - done);
+      render();
+      toast(failed ? `ลบแล้ว ${done} คน · ลบไม่สำเร็จ ${failed} คน (${errorMessage(lastErr)})` : `ลบคำตอบแล้ว ${done} คน`, { error: !!failed });
       return;
     }
     if ((el = t('[data-loc]'))) { st.loc = el.dataset.loc; return render(); }
@@ -893,7 +929,19 @@ export function mountAdmin(root, { store, session, signOut, onCleanup }) {
     if (el.dataset.selAll !== undefined) { visibleRows().forEach((c) => (el.checked ? st.sel.add(c.id) : st.sel.delete(c.id))); return render(); }
     if (el.dataset.bulkMove !== undefined) { return el.value ? bulkMove(el.value) : undefined; }
     if (el.dataset.usageAcct !== undefined) { st.usage.acct = el.value; return render(); }
-    if (el.dataset.testUnit !== undefined) { st.tests.unit = el.value; return render(); }
+    if (el.dataset.testUnit !== undefined) { st.tests.unit = el.value; st.tests.sel.clear(); return render(); }
+    if (el.dataset.testPick !== undefined) {
+      el.checked ? st.tests.sel.add(el.dataset.testPick) : st.tests.sel.delete(el.dataset.testPick);
+      render();
+      const back = root.querySelector(`[data-test-pick="${el.dataset.testPick}"]`); if (back) back.focus();
+      return;
+    }
+    if (el.dataset.testPickAll !== undefined) {
+      filteredResponses(st.tests).forEach((r) => (el.checked ? st.tests.sel.add(String(r.id)) : st.tests.sel.delete(String(r.id))));
+      render();
+      const back = root.querySelector('[data-test-pick-all]'); if (back) back.focus();
+      return;
+    }
     if (el.dataset.testQ !== undefined) { st.tests.q = el.value; render(); const back = root.querySelector('#test-q'); if (back) { back.focus(); back.setSelectionRange(back.value.length, back.value.length); } return; }
     if (updateFilter(st.f, el)) {
       render();
