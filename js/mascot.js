@@ -171,7 +171,8 @@ const reduce = () => window.matchMedia('(prefers-reduced-motion: reduce)').match
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const NS = 'http://www.w3.org/2000/svg';
-const WALK_MS_PER_PX = 22;
+const WALK_MS_PER_PX = 36;    // slow, unhurried steps
+const IDLE_SLEEP_MS = 60000;   // no click or key press for a minute: the cat falls asleep
 
 let el = null;      // the .mascot element
 let marks = null;   // page-wide layer for claw marks and paw prints
@@ -179,6 +180,7 @@ let cells = [];     // one <rect> per pixel
 let st = null;      // behaviour state
 let timer = null;
 let later = [];     // timeouts of the running activity, cleared when it stops
+let lastInput = Date.now();
 
 function pixelSvg(art) {
   const svg = document.createElementNS(NS, 'svg');
@@ -201,6 +203,7 @@ function build() {
   el.innerHTML = `
     <span class="mascot-fly" aria-hidden="true"></span>
     <span class="mascot-yarn" aria-hidden="true"></span>
+    <span class="mascot-zzz" aria-hidden="true"><i>z</i><i>z</i><i>Z</i></span>
     <button type="button" class="mascot-body" title="เหมียว" aria-label="แมว Candidate Pool กดเพื่อเปลี่ยนร่าง">
       <svg viewBox="0 0 ${W} ${H}" shape-rendering="crispEdges" aria-hidden="true"></svg>
     </button>`;
@@ -225,6 +228,13 @@ function build() {
     morph();
   });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) schedule(400); });
+  // Any click or key press counts as someone being there: it resets the idle clock and wakes the cat.
+  const touched = () => {
+    lastInput = Date.now();
+    if (st.dozing && st.stop) { st.stop(); schedule(1500); }
+  };
+  document.addEventListener('pointerdown', touched, true);
+  document.addEventListener('keydown', touched, true);
   window.addEventListener('resize', () => moveTo(st.x, true));
   paint(catArt(), true);
 }
@@ -284,7 +294,7 @@ function walkTo(x, done) {
   if (Math.abs(target - st.x) < 2) { done(); return; }
   face(target > st.x ? 1 : -1);
   const ms = moveTo(target);
-  const steps = setInterval(() => { st.step = !st.step; redraw(); }, 170);
+  const steps = setInterval(() => { st.step = !st.step; redraw(); }, 240);
   after(ms + 60, () => { clearInterval(steps); st.step = false; redraw(); done(); });
   later.push({ steps });
 }
@@ -346,8 +356,19 @@ function posed(pose, frameMs, duration) {
     after(duration, end);
   });
 }
-const sleep = () => posed('sleep', 900, rand(6500, 9000));
-const eat = () => posed('eat', 260, rand(3500, 4800));
+// Asleep: after a minute with no click or key press. It stays asleep, breathing slowly with
+// "zzZ" floating up, until someone clicks or types (see touched in build).
+function doze() {
+  activity(() => {
+    st.dozing = true;
+    st.pose = 'sleep'; st.alt = false; redraw();
+    el.style.setProperty('--zx', st.facing > 0 ? 0.7 : 0.1);   // above the head
+    el.classList.add('dozing');
+    const id = setInterval(() => { st.alt = !st.alt; redraw(); }, 1400);
+    later.push({ steps: id });
+  }, () => { st.dozing = false; el.classList.remove('dozing'); });
+}
+const eat = () => posed('eat', 420, rand(5000, 7000));
 
 // Butterfly: it flutters around; the cat turns to follow it, paws and hops.
 function play() {
@@ -360,9 +381,9 @@ function play() {
       st.pose = n % 2 ? 'paw' : 'stand';
       el.classList.toggle('hop', n % 3 === 1);
       redraw();
-    }, 420);
+    }, 650);
     later.push({ steps: id });
-    after(5600, end);
+    after(7500, end);
   }, () => el.classList.remove('playing', 'hop'));
 }
 
@@ -489,22 +510,28 @@ function doBlink() {
 // The idle loop: mostly strolls, plus naps, meals, a butterfly, the ball of yarn,
 // scratching or tapping the screen, and now and then a change of shape.
 const ACTIONS = [
-  [stroll, 26], [yarn, 12], [play, 9], [sleep, 9], [eat, 8], [scratch, 9], [tap, 9], [morph, 6],
+  [stroll, 26], [yarn, 12], [play, 9], [eat, 8], [scratch, 9], [tap, 9], [morph, 6],
   [doBlink, 8], [wagTail, 4]
 ];
 function tick() {
   if (!el || !el.isConnected || document.hidden) return;   // resumes on the next mount / tab focus
-  if (st.busy) { schedule(); return; }
+  if (st.dozing) return;                                    // sleeps until touched
+  const idle = Date.now() - lastInput >= IDLE_SLEEP_MS;
+  if (st.busy) { schedule(idle ? 1000 : undefined); return; }
+  if (idle) { doze(); return; }
   let roll = Math.random() * ACTIONS.reduce((s, a) => s + a[1], 0);
   const [fn] = ACTIONS.find((a) => (roll -= a[1]) < 0) || ACTIONS[0];
   fn();
   if (fn === doBlink || fn === wagTail) schedule();
 }
 
+// Waits a while between activities (so changes come slowly), but never past the moment
+// the idle minute is up.
 function schedule(ms) {
   clearTimeout(timer);
   if (reduce()) return;
-  timer = setTimeout(tick, ms != null ? ms : rand(2000, 4200));
+  const untilIdle = Math.max(200, IDLE_SLEEP_MS - (Date.now() - lastInput) + 100);
+  timer = setTimeout(tick, Math.min(ms != null ? ms : rand(6000, 12000), untilIdle));
 }
 
 // Puts the cat into a slot element of the view just rendered (or does nothing without one).
@@ -519,11 +546,11 @@ export function mountMascot(slot) {
 }
 
 // For checking by hand (browser console):
-// mascotDo('stroll' | 'yarn' | 'play' | 'sleep' | 'eat' | 'scratch' | 'tap' | 'morph').
+// mascotDo('stroll' | 'yarn' | 'play' | 'doze' | 'eat' | 'scratch' | 'tap' | 'morph').
 export function mascotDo(name) {
   if (!el) return false;
   if (st.stop) st.stop();
   if (st.busy) return false;
-  ({ stroll, yarn, play, sleep, eat, scratch, tap, morph })[name]();
+  ({ stroll, yarn, play, doze, eat, scratch, tap, morph })[name]();
   return true;
 }
