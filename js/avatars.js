@@ -139,41 +139,53 @@ const ROBOTS = [
 `,
   (id) => `
  <g filter="url(#${id})" stroke="#1B1411" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
-  <ellipse cx="100" cy="182" rx="46" ry="7" fill="#000" fill-opacity=".08" stroke="none"/>
-  <rect x="70" y="164" width="24" height="14" rx="6" fill="#9DCB3B"/>
-  <rect x="106" y="164" width="24" height="14" rx="6" fill="#9DCB3B"/>
-  <rect x="60" y="108" width="80" height="60" rx="18" fill="#C8F169"/>
-  <path d="M66 156 q34 10 68 0" fill="none" stroke="#9DCB3B" stroke-width="5" opacity=".8"/>
-  <!-- check badge -->
-  <circle cx="100" cy="136" r="15" fill="#fff"/>
-  <path d="M92 136 l6 6 l11 -12" fill="none" stroke="#2E7D32" stroke-width="3.6"/>
-  <!-- left arm on hip, right arm holding wrench up -->
-  <path d="M60 124 q-14 4 -12 20 q2 6 12 4" fill="none"/>
-  <path d="M140 122 q16 -2 20 -20" fill="none"/>
-  <circle cx="161" cy="98" r="7" fill="#C8F169"/>
-  <path d="M158 92 l10 -26" fill="none" stroke-width="5"/>
-  <path d="M163 70 a9 9 0 1 1 12 -6 l-6 -2 l-3 5z" fill="#D9D6CF"/>
-  <!-- head with visor -->
+  <ellipse cx="100" cy="184" rx="48" ry="7" fill="#000" fill-opacity=".08" stroke="none"/>
+  <rect x="72" y="166" width="22" height="14" rx="6" fill="#9DCB3B"/>
+  <rect x="106" y="166" width="22" height="14" rx="6" fill="#9DCB3B"/>
+  <!-- body -->
+  <rect x="62" y="108" width="76" height="62" rx="20" fill="#C8F169"/>
+  <path d="M70 124 q2 -7 10 -8" fill="none" stroke="#fff" stroke-width="4" stroke-opacity=".6"/>
+  <!-- arms reaching to the laptop -->
+  <path d="M64 124 q-12 10 -6 26" fill="none"/>
+  <path d="M136 124 q12 10 6 26" fill="none"/>
+  <!-- laptop: screen facing us, keyboard base below -->
+  <rect x="64" y="112" width="72" height="44" rx="7" fill="#F4F2EC"/>
+  <rect x="70" y="118" width="60" height="32" rx="4" fill="#E3F4FF"/>
+  <rect x="77" y="136" width="8" height="9" rx="1.5" fill="#8EC5FF" stroke-width="2"/>
+  <rect x="89" y="130" width="8" height="15" rx="1.5" fill="#C8F169" stroke-width="2"/>
+  <rect x="101" y="124" width="8" height="21" rx="1.5" fill="#8C73FF" stroke-width="2"/>
+  <path d="M113 133 l4 4 l8 -9" fill="none" stroke="#2E7D32" stroke-width="3.2"/>
+  <path d="M58 156 h84 l-7 10 h-70 z" fill="#D9D6CF"/>
+  <path d="M92 161 h16" fill="none" stroke-width="2.4"/>
+  <!-- hands holding the base -->
+  <circle cx="58" cy="155" r="7.5" fill="#C8F169"/>
+  <circle cx="142" cy="155" r="7.5" fill="#C8F169"/>
+  <!-- head -->
   <line x1="100" y1="50" x2="100" y2="34"/>
   <circle cx="100" cy="29" r="6" fill="#FFD84D"/>
-  <rect x="52" y="50" width="96" height="64" rx="18" fill="#DDF7A0"/>
+  <rect x="52" y="50" width="96" height="62" rx="20" fill="#DDF7A0"/>
   <path d="M62 74 q1 -11 13 -14 M68 80 q0 -4 3 -7" fill="none" stroke="#fff" stroke-width="4.5" stroke-opacity=".8"/>
-  <path d="M70 124 q2 -7 10 -8" fill="none" stroke="#fff" stroke-width="4" stroke-opacity=".6"/>
-  <rect x="64" y="62" width="72" height="40" rx="12" fill="#4A4540"/>
-  <!-- determined eyes -->
-  <path d="M78 76 l12 4" fill="none" stroke="#CFE8FF" stroke-width="3"/>
-  <path d="M122 76 l-12 4" fill="none" stroke="#CFE8FF" stroke-width="3"/>
-  <circle cx="85" cy="87" r="4" fill="#CFE8FF" stroke="none"/>
-  <circle cx="115" cy="87" r="4" fill="#CFE8FF" stroke="none"/>
-  <path d="M93 96 q7 4 14 0" fill="none" stroke="#CFE8FF" stroke-width="2.6"/>
+  <rect x="64" y="61" width="72" height="40" rx="13" fill="#4A4540"/>
+  <!-- kind face: soft raised brows, round shiny eyes, wide smile, rosy cheeks -->
+  <path d="M79 72 q6 -4 12 0" fill="none" stroke="#CFE8FF" stroke-width="2.6"/>
+  <path d="M109 72 q6 -4 12 0" fill="none" stroke="#CFE8FF" stroke-width="2.6"/>
+  <circle cx="85" cy="81" r="5" fill="#CFE8FF" stroke="none"/>
+  <circle cx="115" cy="81" r="5" fill="#CFE8FF" stroke="none"/>
+  <circle cx="86.6" cy="79.4" r="1.6" fill="#fff" stroke="none"/>
+  <circle cx="116.6" cy="79.4" r="1.6" fill="#fff" stroke="none"/>
+  <path d="M90 90 q10 9 20 0" fill="none" stroke="#CFE8FF" stroke-width="2.8"/>
+  <circle cx="74" cy="92" r="4" fill="#FFB3D1" stroke="none"/>
+  <circle cx="126" cy="92" r="4" fill="#FFB3D1" stroke="none"/>
   <circle cx="52" cy="82" r="5" fill="#9DCB3B"/>
   <circle cx="148" cy="82" r="5" fill="#9DCB3B"/>
  </g>
  <!-- floating gear -->
- <g filter="url(#${id})" stroke="#1B1411" stroke-width="3" stroke-linejoin="round" transform="translate(36 52)">
+ <g filter="url(#${id})" stroke="#1B1411" stroke-width="3" stroke-linejoin="round" transform="translate(34 50)">
   <path d="M0 -14 l4 0 l1 5 l5 2 l4 -3 l3 3 l-3 4 l2 5 l5 1 l0 4 l-5 1 l-2 5 l3 4 l-3 3 l-4 -3 l-5 2 l-1 5 l-4 0 l-1 -5 l-5 -2 l-4 3 l-3 -3 l3 -4 l-2 -5 l-5 -1 l0 -4 l5 -1 l2 -5 l-3 -4 l3 -3 l4 3 l5 -2z" fill="#D9D6CF" transform="translate(-2 2)"/>
   <circle cx="0" cy="2" r="4" fill="#fff"/>
  </g>
+ <!-- little heart -->
+ <path d="M162 44 c-4 -6 -12 -2 -8 5 l8 8 l8 -8 c4 -7 -4 -11 -8 -5z" fill="#FFB3D1" stroke="#1B1411" stroke-width="2.6" stroke-linejoin="round"/>
 `,
   (id) => `
  <g filter="url(#${id})" stroke="#1B1411" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">

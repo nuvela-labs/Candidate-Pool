@@ -183,6 +183,7 @@ export function resultHTML(def, r, { heading = '' } = {}) {
           ${levelPill(r.level)}
           <p>${esc(r.level ? r.level.meaning : '')}</p>
         </div>
+        <p class="assess-note">ผลการประเมินนี้มาจากการประเมินตนเองเบื้องต้น อาจไม่สะท้อนถึงสมรรถนะจริงของท่านได้อย่างแม่นยำ</p>
       </div>
       </div>
       ${levelLadder(def, r.level)}
@@ -200,6 +201,5 @@ export function resultHTML(def, r, { heading = '' } = {}) {
           </div>
         </section>
       </div>
-      <p class="muted assess-foot">ผลการประเมินนี้มาจากการประเมินตนเองเบื้องต้น อาจไม่สะท้อนถึงสมรรถนะจริงของท่านได้อย่างแม่นยำ</p>
     </div>`;
 }
