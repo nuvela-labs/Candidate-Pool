@@ -5,6 +5,18 @@ import {
 } from './ui.js';
 import { isPast, PAST_MSG } from './data/rules.js';
 
+// Start time list, 24-hour, every 30 minutes (0:00 … 23:30) like a calendar app. A saved time off
+// the half-hour (e.g. 10:15) is kept as its own choice so editing does not silently move it.
+const STEP_MIN = 30;
+const timeLabel = (hhmm) => `${Number(hhmm.slice(0, 2))}:${hhmm.slice(3, 5)}`;
+function timeOptions(selected) {
+  const times = [];
+  for (let m = 0; m < 24 * 60; m += STEP_MIN) times.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
+  if (selected && !times.includes(selected)) { times.push(selected); times.sort(); }
+  return `<option value=""${selected ? '' : ' selected'}>เลือกเวลา</option>` +
+    times.map((t) => `<option value="${t}"${t === selected ? ' selected' : ''}>${timeLabel(t)}</option>`).join('');
+}
+
 let rowSeq = 0;
 const personRow = (p = {}) => {
   const i = ++rowSeq;
@@ -23,6 +35,8 @@ export function openInterviewForm(c, { asHrs = false, onSubmit }) {
   const people = c.interviewers && c.interviewers.length ? c.interviewers : [{}];
   const deps = [...DIVISIONS.map((d) => d.name), HRS];
   const requested = c.interviewStatus === 'requested' && c.requestedBy;
+  const startLocal = toLocalInput(c.interviewAt);
+  const startDate = startLocal.slice(0, 10), startTime = startLocal.slice(11, 16);
 
   openModal(`
     <div class="modal-head">
@@ -35,7 +49,10 @@ export function openInterviewForm(c, { asHrs = false, onSubmit }) {
     ${asHrs && requested ? `<div class="info-box" style="font-size:14px">${ICONS.info}<span>คำขอจาก <strong>${esc(c.requestedBy)}</strong> เมื่อ ${esc(fmtDateTime(c.requestedAt))} ตรวจสอบแล้วแก้ไขได้ก่อนยืนยัน</span></div>` : ''}
     ${!asHrs ? `<div class="info-box" style="font-size:14px">${ICONS.info}<span>คำขอจะถูกส่งไปที่ ${esc(HRS)} เพื่อดำเนินการนัดหมาย เมื่อ ${esc(HRS)} ยืนยันแล้ว คุณจะได้รับการแจ้งเตือนพร้อมลิงก์ (กรณี Online)</span></div>` : ''}
     <form data-iform class="form-grid" novalidate>
-      <div class="field span-2"><label for="i-at">วันและเวลาสัมภาษณ์</label><input id="i-at" class="input" type="datetime-local" required min="${esc(toLocalInput(new Date().toISOString()))}" value="${esc(toLocalInput(c.interviewAt))}" aria-describedby="i-at-past"><span id="i-at-past" class="field-warn" role="alert" hidden>${ICONS.info}${esc(PAST_MSG)}</span></div>
+      <div class="field"><label for="i-date">วันที่สัมภาษณ์</label><input id="i-date" class="input" type="date" required min="${esc(toLocalInput(new Date().toISOString()).slice(0, 10))}" value="${esc(startDate)}" aria-describedby="i-at-past"></div>
+      <div class="field"><label for="i-time">เวลาเริ่มต้น</label><select id="i-time" class="input" required aria-describedby="i-at-past">${timeOptions(startTime)}</select></div>
+      <input id="i-at" type="hidden" value="${esc(startDate && startTime ? `${startDate}T${startTime}` : '')}">
+      <span id="i-at-past" class="field-warn span-2" role="alert" hidden>${ICONS.info}${esc(PAST_MSG)}</span>
       <div class="field span-2">
         <span class="label" id="mode-label">รูปแบบการสัมภาษณ์</span>
         <div class="seg" role="group" aria-labelledby="mode-label">
@@ -67,14 +84,18 @@ export function openInterviewForm(c, { asHrs = false, onSubmit }) {
     const atEl = dlg.querySelector('#i-at');
     const pastEl = dlg.querySelector('#i-at-past');
     // Warn as soon as a past date/time is picked; the store refuses it on submit too.
+    // #i-at holds "date T time" built from the two pickers, as the old single field did.
+    const dateEl = dlg.querySelector('#i-date');
+    const timeEl = dlg.querySelector('#i-time');
     const checkPast = () => {
+      atEl.value = dateEl.value && timeEl.value ? `${dateEl.value}T${timeEl.value}` : '';
       const past = !!atEl.value && isPast(atEl.value);
       pastEl.hidden = !past;
-      atEl.toggleAttribute('aria-invalid', past);
+      dateEl.toggleAttribute('aria-invalid', past);
+      timeEl.toggleAttribute('aria-invalid', past);
       return past;
     };
-    atEl.addEventListener('input', checkPast);
-    atEl.addEventListener('change', checkPast);
+    [dateEl, timeEl].forEach((el) => { el.addEventListener('input', checkPast); el.addEventListener('change', checkPast); });
     if (atEl.value) checkPast();
     dlg.addEventListener('click', (e) => {
       const m = e.target.closest('[data-mode]');
@@ -97,7 +118,7 @@ export function openInterviewForm(c, { asHrs = false, onSubmit }) {
     dlg.querySelector('[data-iform]').onsubmit = async (e) => {
       e.preventDefault();
       const at = atEl.value;
-      if (checkPast()) { atEl.focus(); return; }
+      if (checkPast()) { (dateEl.value && isPast(`${dateEl.value}T23:59`) ? dateEl : timeEl).focus(); return; }
       const val = (sel) => (dlg.querySelector(sel) ? dlg.querySelector(sel).value.trim() : '');
       const data = {
         interviewAt: at ? new Date(at).toISOString() : null,
