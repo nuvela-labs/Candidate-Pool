@@ -525,15 +525,13 @@ tbody th { color: var(--ink); border-top: 1px solid #EFEDE7; }
 
 /* ---------- mascot (js/mascot.js) ---------- */
 .mascot-slot { position: relative; min-height: 92px; display: flex; align-items: flex-end; }
-.mascot { --mx: 0px; --mface: 1; --mdur: 0ms; --msize: 72px; position: relative; width: 100%; height: calc(var(--msize) * 14 / 16 + 34px); }
+.mascot { --mx: 0px; --mface: 1; --mdur: 0ms; --msize: 72px; position: relative; width: 100%; height: calc(var(--msize) * 14 / 16); }
 .mascot-body { position: absolute; left: 0; bottom: 0; width: var(--msize); height: calc(var(--msize) * 14 / 16); padding: 0; border: 0; background: none; cursor: pointer; transform: translateX(var(--mx)); transition: transform var(--mdur) linear; }
 .mascot-body svg { display: block; width: 100%; height: 100%; transform: scaleX(var(--mface)); overflow: visible; }
 .mascot-body rect { transition: fill 160ms steps(2); }
 .mascot-body:focus-visible { outline: 3px solid var(--violet); outline-offset: 4px; border-radius: 8px; }
 .mascot.poof .mascot-body svg { animation: mascot-poof 420ms cubic-bezier(.3,1.6,.5,1); }
 @keyframes mascot-poof { 0% { scale: 1 1; } 35% { scale: 1.18 .82; } 70% { scale: .92 1.1; } 100% { scale: 1 1; } }
-.mascot-bubble { position: absolute; left: 0; bottom: calc(var(--msize) * 14 / 16 + 6px); transform: translateX(calc(var(--mx) + var(--msize) / 2 - 50%)) translateY(6px); transition: opacity 200ms, transform 200ms; opacity: 0; pointer-events: none; white-space: nowrap; padding: 4px 10px; border-radius: 999px; background: #fff; color: var(--ink); font-size: 12px; font-weight: 700; box-shadow: 0 6px 16px rgba(17,17,17,.18); }
-.mascot.talking .mascot-bubble { opacity: 1; transform: translateX(calc(var(--mx) + var(--msize) / 2 - 50%)); }
 /* The cat lives only on the sign-in page, walking along the top edge of the sign-in card. */
 .login-card { position: relative; }
 .login-card .mascot-slot { position: absolute; left: 32px; right: 32px; bottom: 100%; min-height: 0; pointer-events: none; z-index: 2; }
@@ -555,3 +553,16 @@ tbody th { color: var(--ink); border-top: 1px solid #EFEDE7; }
 }
 .mascot.hop .mascot-body svg { animation: mascot-hop 400ms ease-out; }
 @keyframes mascot-hop { 0%, 100% { translate: 0 0; } 45% { translate: 0 -22%; } }
+/* Ball of yarn the cat pats along the card. */
+.mascot-yarn { position: absolute; left: 0; bottom: calc(var(--msize) / 16); width: calc(var(--msize) * 0.4); height: calc(var(--msize) * 0.4); transform: translateX(var(--yx, 0)) rotate(var(--yspin, 0deg)); transition: transform var(--ydur, 0ms) cubic-bezier(.2,.7,.3,1), opacity 250ms; opacity: 0; pointer-events: none; }
+.mascot-yarn svg { display: block; width: 100%; height: 100%; }
+.mascot.yarning .mascot-yarn { opacity: 1; }
+/* Claw marks and paw prints left "on the screen"; they fade by themselves and never take clicks. */
+.mascot-marks { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 3; pointer-events: none; }
+.mascot-mark { position: absolute; pointer-events: none; transform: rotate(var(--rot, 0deg)); animation: mascot-mark-fade 6s ease-in forwards; }
+.mascot-mark .claw { width: 70px; height: 80px; display: block; overflow: visible; }
+.mascot-mark .claw path { stroke: rgba(17,17,17,.42); stroke-width: 4; stroke-dasharray: 1; stroke-dashoffset: 1; animation: mascot-claw 260ms ease-out forwards; animation-delay: var(--d); filter: drop-shadow(1.5px 1px 0 rgba(255,255,255,.9)); }
+.mascot-mark .print { width: 30px; height: 30px; display: block; fill: rgba(17,17,17,.2); animation: mascot-press 220ms ease-out; }
+@keyframes mascot-claw { to { stroke-dashoffset: 0; } }
+@keyframes mascot-press { from { scale: 1.5; opacity: 0; } to { scale: 1; opacity: 1; } }
+@keyframes mascot-mark-fade { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }

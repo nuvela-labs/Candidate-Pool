@@ -68,9 +68,28 @@ const chew = (art) => withRows(art, { 8: '....OOOOOOOOOOO.', 9: '....ODOODOOOOPO
 // Playing: looking up with a front paw raised at the butterfly.
 const PAW = withRows(CAT, { 9: '....ODOODOOOOO.O', 10: '....OOOOOOOOOOO.', 11: '....O.O....O....', 12: '....O.O....O....' });
 const BUTTERFLY = ['VV...VV', 'VPV.VPV', '.VVKVV.', 'VV.K.VV'];
+// Standing up on its hind legs to scratch or tap at the screen: paw high (A) and paw out (B).
+const UP = [
+  '........O...O...',
+  '........OO.OO...',
+  '........OOOOO...',
+  '........OKOKO...',
+  '........OOPOO.O.',
+  '.......OOOOOOOO.',
+  '......OOODOO....',
+  '......ODOOOO....',
+  '..O...OOODOO....',
+  '.O....OOOOOO....',
+  '.O...OOOOOOO....',
+  '..O.OOOOOOOO....',
+  '...OOOOO.OOO....',
+  EMPTY
+];
+const UP_B = withRows(UP, { 4: '........OOPOO...', 5: '.......OOOOOO...', 6: '......OOODOOOOO.' });
+const YARN = ['..PPP..', '.PVPPP.', 'PPPVPPP', 'PVPPVPP', 'PPVPPVP', '.PPPVP.', '..PPP..'];
 
 const FORMS = [
-  { key: 'magnifier', label: 'ค้นหาคนที่ใช่', art: [
+  { key: 'magnifier', art: [
     '................',
     '....VVVVV.......',
     '...VSSSSSV......',
@@ -85,7 +104,7 @@ const FORMS = [
     '............YY..',
     '.............YY.',
     '................'] },
-  { key: 'resume', label: 'Resume มาแล้ว', art: [
+  { key: 'resume', art: [
     '..WWWWWWWWW.....',
     '..WWWWWWWWWW....',
     '..WVVWWWWWWWW...',
@@ -100,7 +119,7 @@ const FORMS = [
     '..WWWWWWWWWGGW..',
     '..WWWWWWWWWWWW..',
     '................'] },
-  { key: 'briefcase', label: 'พร้อมเริ่มงาน', art: [
+  { key: 'briefcase', art: [
     '................',
     '................',
     '......YYYY......',
@@ -115,7 +134,7 @@ const FORMS = [
     '.VVVVVVVVVVVVVV.',
     '..VVVVVVVVVVVV..',
     '................'] },
-  { key: 'calendar', label: 'นัดสัมภาษณ์', art: [
+  { key: 'calendar', art: [
     '................',
     '....Y......Y....',
     '..OOYOOOOOOYOO..',
@@ -130,7 +149,7 @@ const FORMS = [
     '..WWWWVVWWWWWW..',
     '..WWWWWWWWWWWW..',
     '................'] },
-  { key: 'heart', label: 'ตรงใจ!', art: [
+  { key: 'heart', art: [
     '................',
     '................',
     '...PPP....PPP...',
@@ -147,21 +166,25 @@ const FORMS = [
     '................'] }
 ];
 
+
 const reduce = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const rand = (a, b) => a + Math.random() * (b - a);
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const NS = 'http://www.w3.org/2000/svg';
+const WALK_MS_PER_PX = 22;
 
 let el = null;      // the .mascot element
+let marks = null;   // page-wide layer for claw marks and paw prints
 let cells = [];     // one <rect> per pixel
 let st = null;      // behaviour state
 let timer = null;
+let later = [];     // timeouts of the running activity, cleared when it stops
 
-function pixelSvg(art, cls) {
+function pixelSvg(art) {
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', `0 0 ${art[0].length} ${art.length}`);
   svg.setAttribute('shape-rendering', 'crispEdges');
   svg.setAttribute('aria-hidden', 'true');
-  if (cls) svg.setAttribute('class', cls);
   art.forEach((row, y) => [...row].forEach((ch, x) => {
     if (!COLORS[ch]) return;
     const r = document.createElementNS(NS, 'rect');
@@ -176,12 +199,13 @@ function build() {
   el = document.createElement('div');
   el.className = 'mascot';
   el.innerHTML = `
-    <span class="mascot-bubble" aria-live="polite"></span>
     <span class="mascot-fly" aria-hidden="true"></span>
-    <button type="button" class="mascot-body" title="เหมียว: กดเพื่อเปลี่ยนร่าง" aria-label="แมว Candidate Pool กดเพื่อเปลี่ยนร่าง">
+    <span class="mascot-yarn" aria-hidden="true"></span>
+    <button type="button" class="mascot-body" title="เหมียว" aria-label="แมว Candidate Pool กดเพื่อเปลี่ยนร่าง">
       <svg viewBox="0 0 ${W} ${H}" shape-rendering="crispEdges" aria-hidden="true"></svg>
     </button>`;
   el.querySelector('.mascot-fly').appendChild(pixelSvg(BUTTERFLY));
+  el.querySelector('.mascot-yarn').appendChild(pixelSvg(YARN));
   const svg = el.querySelector('.mascot-body svg');
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
@@ -192,11 +216,13 @@ function build() {
       cells.push(r);
     }
   }
-  st = { x: 0, facing: 1, form: null, pose: 'stand', busy: false, stop: null, tail: false, step: false, blink: false, alt: false };
+  // Starts at home: the right-hand corner of the sign-in card, looking left at the form.
+  st = { x: 1e6, facing: -1, form: null, pose: 'stand', busy: false, stop: null, tail: false, step: false, blink: false, alt: false };
+  el.style.setProperty('--mface', -1);
   el.querySelector('.mascot-body').addEventListener('click', () => {
     if (st.form) return;
     if (st.stop) st.stop();          // a click wakes it up / stops what it is doing
-    if (!st.busy) morph();
+    morph();
   });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) schedule(400); });
   window.addEventListener('resize', () => moveTo(st.x, true));
@@ -207,6 +233,7 @@ function catArt() {
   if (st.pose === 'sleep') return st.alt ? breathe(SLEEP) : SLEEP;
   if (st.pose === 'eat') return st.alt ? chew(EAT) : EAT;
   if (st.pose === 'paw') return PAW;
+  if (st.pose === 'up') return st.alt ? UP_B : UP;
   let a = CAT;
   if (st.tail) a = tailB(a);
   if (st.step) a = stepB(a);
@@ -228,101 +255,222 @@ function paint(art, instant) {
   });
 }
 
+const size = () => el.querySelector('.mascot-body').offsetWidth;
 function trackWidth() {
   const slot = el.parentElement;
-  if (!slot) return 0;
-  return Math.max(0, slot.clientWidth - el.querySelector('.mascot-body').offsetWidth);
+  return slot ? Math.max(0, slot.clientWidth - size()) : 0;
 }
 
 function moveTo(x, instant) {
   const max = trackWidth();
-  st.x = Math.max(0, Math.min(max, x));
+  const to = Math.max(0, Math.min(max, x));
+  const ms = instant ? 0 : Math.round(Math.abs(to - Math.min(st.x, max)) * WALK_MS_PER_PX);
+  st.x = to;
   el.style.setProperty('--mx', `${st.x}px`);
-  el.style.setProperty('--mdur', instant ? '0ms' : `${Math.round(Math.abs(st.dist || 0) * 22)}ms`);
+  el.style.setProperty('--mdur', `${ms}ms`);
+  return ms;
 }
 
 function face(dir) { st.facing = dir; el.style.setProperty('--mface', dir); }
 
-function say(text) {
-  el.querySelector('.mascot-bubble').textContent = text || '';
-  el.classList.toggle('talking', !!text);
+// Timeouts that belong to the running activity.
+function after(ms, fn) { const id = setTimeout(fn, ms); later.push(id); return id; }
+function clearLater() { later.forEach((t) => (t && t.steps ? clearInterval(t.steps) : clearTimeout(t))); later = []; }
+
+// Walks to x with stepping legs, then calls done.
+function walkTo(x, done) {
+  const max = trackWidth();
+  const target = Math.max(0, Math.min(max, x));
+  if (Math.abs(target - st.x) < 2) { done(); return; }
+  face(target > st.x ? 1 : -1);
+  const ms = moveTo(target);
+  const steps = setInterval(() => { st.step = !st.step; redraw(); }, 170);
+  after(ms + 60, () => { clearInterval(steps); st.step = false; redraw(); done(); });
+  later.push({ steps });
+}
+
+// Runs one activity. finish() ends it (also on a click); st.stop points at it meanwhile.
+function activity(start, cleanup) {
+  st.busy = true;
+  const finish = () => {
+    clearLater();
+    later = [];
+    if (cleanup) cleanup();
+    st.stop = null; st.pose = 'stand'; st.alt = false; st.step = false; st.busy = false;
+    redraw();
+  };
+  st.stop = () => { finish(); };
+  start(() => { finish(); schedule(); });
 }
 
 function morph() {
   st.busy = true;
   clearTimeout(timer);
   const choices = FORMS.filter((f) => f !== st.form);
-  st.form = choices[Math.floor(Math.random() * choices.length)];
+  st.form = pick(choices);
   el.classList.add('poof');
   paint(st.form.art, reduce());
-  say(st.form.label);
   setTimeout(() => el && el.classList.remove('poof'), 420);
   timer = setTimeout(() => {
     st.form = null;
-    say('');
     el.classList.add('poof');
     paint(catArt(), reduce());
     setTimeout(() => { if (el) el.classList.remove('poof'); st.busy = false; schedule(); }, 480);
-  }, reduce() ? 2600 : 2800);
+  }, 2600);
 }
 
-function walk() {
-  const max = trackWidth();
-  if (max < 24) { schedule(); return; }
-  let target = rand(0, max);
-  if (Math.abs(target - st.x) < 30) target = st.x > max / 2 ? 0 : max;
-  st.dist = target - st.x;
-  face(st.dist >= 0 ? 1 : -1);
-  st.busy = true;
-  moveTo(target);
-  const steps = setInterval(() => { st.step = !st.step; redraw(); }, 170);
-  timer = setTimeout(() => {
-    clearInterval(steps);
-    st.step = false; st.busy = false;
-    redraw();
-    schedule();
-  }, Math.abs(st.dist) * 22 + 60);
+// A stroll along the top of the card: two or three stops, a look around, then home (right corner).
+function stroll() {
+  activity((end) => {
+    const max = trackWidth();
+    if (max < 24) { end(); return; }
+    const stops = Array.from({ length: Math.floor(rand(1, 3.99)) }, () => rand(0, max));
+    const next = () => {
+      if (!stops.length) { walkTo(max, () => { face(-1); redraw(); end(); }); return; }
+      walkTo(stops.shift(), () => {
+        st.blink = true; redraw();
+        after(150, () => { st.blink = false; redraw(); });
+        after(rand(500, 1100), () => { face(-st.facing); redraw(); after(400, next); });
+      });
+    };
+    next();
+  });
 }
 
-// Runs one activity: a pose that flips between two frames, a bubble, and an end.
-// st.stop ends it early (a click, or leaving the page).
-function activity({ pose, label, frameMs, duration, onStart, onEnd }) {
-  st.busy = true;
-  st.pose = pose; st.alt = false;
-  redraw(); say(label);
-  if (onStart) onStart();
-  const id = setInterval(() => { st.alt = !st.alt; redraw(); }, frameMs);
-  const finish = () => {
-    clearInterval(id); clearTimeout(timer);
-    st.stop = null; st.pose = 'stand'; st.alt = false; st.busy = false;
-    if (onEnd) onEnd();
-    say(''); redraw();
-  };
-  st.stop = finish;
-  timer = setTimeout(() => { finish(); schedule(); }, duration);
+// A pose that flips between two frames for a while.
+function posed(pose, frameMs, duration) {
+  activity((end) => {
+    st.pose = pose; st.alt = false; redraw();
+    const id = setInterval(() => { st.alt = !st.alt; redraw(); }, frameMs);
+    later.push({ steps: id });
+    after(duration, end);
+  });
 }
+const sleep = () => posed('sleep', 900, rand(6500, 9000));
+const eat = () => posed('eat', 260, rand(3500, 4800));
 
-const sleep = () => activity({ pose: 'sleep', label: 'Zzz…', frameMs: 900, duration: rand(6500, 9000) });
-const eat = () => activity({ pose: 'eat', label: 'งั่ม งั่ม', frameMs: 260, duration: rand(3500, 4800) });
-
-// Playing: a butterfly flutters around; the cat turns to follow it, paws and hops.
+// Butterfly: it flutters around; the cat turns to follow it, paws and hops.
 function play() {
-  let id = null;
-  activity({
-    pose: 'stand', label: 'ผีเสื้อ!', frameMs: 100000, duration: 5600,
-    onStart: () => {
-      el.classList.add('playing');
-      let n = 0;
-      id = setInterval(() => {
-        n++;
-        if (n % 4 === 0) face(-st.facing);
-        st.pose = n % 2 ? 'paw' : 'stand';
-        el.classList.toggle('hop', n % 3 === 1);
-        if (n === 2) say('');
-        redraw();
-      }, 420);
-    },
-    onEnd: () => { clearInterval(id); el.classList.remove('playing', 'hop'); }
+  activity((end) => {
+    el.classList.add('playing');
+    let n = 0;
+    const id = setInterval(() => {
+      n++;
+      if (n % 4 === 0) face(-st.facing);
+      st.pose = n % 2 ? 'paw' : 'stand';
+      el.classList.toggle('hop', n % 3 === 1);
+      redraw();
+    }, 420);
+    later.push({ steps: id });
+    after(5600, end);
+  }, () => el.classList.remove('playing', 'hop'));
+}
+
+// Ball of yarn: it appears in front of the cat; the cat pats it, it rolls, the cat chases it.
+function yarn() {
+  activity((end) => {
+    const max = trackWidth();
+    const s = size();
+    if (max < s * 2) { end(); return; }
+    face(st.x > max / 2 ? -1 : 1);
+    redraw();
+    const yarnEl = el.querySelector('.mascot-yarn');
+    let bx = st.x + st.facing * s * 0.85;
+    let spin = 0;
+    const place = (ms) => {
+      yarnEl.style.setProperty('--ydur', `${ms}ms`);
+      yarnEl.style.setProperty('--yx', `${bx + s * 0.32}px`);
+      yarnEl.style.setProperty('--yspin', `${spin}deg`);
+    };
+    place(0);
+    el.classList.add('yarning');
+    let rounds = 0;
+    const round = () => {
+      if (rounds++ >= 3) { el.classList.remove('yarning'); after(300, end); return; }
+      st.pose = 'paw'; redraw();
+      after(260, () => {
+        st.pose = 'stand'; redraw();
+        // Roll the ball on, turning back at the ends of the card.
+        let dir = st.facing;
+        let to = bx + dir * rand(s * 0.8, s * 1.6);
+        if (to < -s * 0.2 || to > max + s * 0.6) { dir = -dir; to = bx + dir * rand(s * 0.8, s * 1.4); }
+        to = Math.max(-s * 0.2, Math.min(max + s * 0.6, to));
+        const ms = Math.round(Math.abs(to - bx) * 9);
+        spin += (to - bx) * 6;
+        bx = to;
+        place(ms);
+        after(ms + 120, () => walkTo(bx - dir * s * 0.85, () => { face(dir); redraw(); after(200, round); }));
+      });
+    };
+    after(400, round);
+  }, () => el.classList.remove('yarning'));
+}
+
+// Marks on the "glass": a layer over the whole page, below the cat, that never takes clicks.
+function markLayer() {
+  if (!marks) {
+    marks = document.createElement('div');
+    marks.className = 'mascot-marks';
+    marks.setAttribute('aria-hidden', 'true');
+  }
+  if (!marks.isConnected) document.body.appendChild(marks);
+  return marks;
+}
+function leaveMark(html, x, y, rotate) {
+  const m = document.createElement('div');
+  m.className = 'mascot-mark';
+  m.style.left = `${x}px`; m.style.top = `${y}px`;
+  m.style.setProperty('--rot', `${rotate}deg`);
+  m.innerHTML = html;
+  markLayer().appendChild(m);
+  setTimeout(() => m.remove(), 6000);
+}
+const CLAW = `<svg viewBox="0 0 70 80" class="claw"><g fill="none" stroke-linecap="round">
+  ${[10, 30, 50].map((x, i) => `<path pathLength="1" style="--d:${i * 90}ms" d="M${x} 4 Q ${x + 14} 40 ${x + 4} 76"/>`).join('')}
+</g></svg>`;
+const PRINT = `<svg viewBox="0 0 40 40" class="print"><ellipse cx="20" cy="27" rx="10" ry="8"/><circle cx="8" cy="15" r="4.2"/><circle cx="15.5" cy="8" r="4.2"/><circle cx="24.5" cy="8" r="4.2"/><circle cx="32" cy="15" r="4.2"/></svg>`;
+
+// The point just in front of the cat, a little below it (on the card), in page coordinates.
+function inFront(dx = 0, dy = 0) {
+  const r = el.querySelector('.mascot-body').getBoundingClientRect();
+  return { x: r.left + r.width / 2 + st.facing * r.width * 0.9 + dx + window.scrollX, y: r.bottom + dy + window.scrollY };
+}
+
+// Scratching: up on its hind legs, three swipes, claw marks appear on the screen.
+function scratch() {
+  activity((end) => {
+    const max = trackWidth();
+    face(st.x > max / 2 ? -1 : 1);
+    st.pose = 'up'; st.alt = false; redraw();
+    let n = 0;
+    const swipe = () => {
+      if (n >= 3) { after(500, end); return; }
+      st.alt = !st.alt; redraw();
+      if (n === 1) { const p = inFront(-35, -10); leaveMark(CLAW, p.x - 35, p.y, rand(-12, 12)); }
+      n++;
+      after(220, () => { st.alt = !st.alt; redraw(); after(200, swipe); });
+    };
+    after(350, swipe);
+  });
+}
+
+// Tapping: up on its hind legs, it pats the screen and leaves paw prints.
+function tap() {
+  activity((end) => {
+    const max = trackWidth();
+    face(st.x > max / 2 ? -1 : 1);
+    st.pose = 'up'; st.alt = false; redraw();
+    const taps = Math.floor(rand(2, 4.99));
+    let n = 0;
+    const one = () => {
+      if (n >= taps) { after(500, end); return; }
+      st.alt = true; redraw();
+      const p = inFront(st.facing * n * 26 - 20, 6 + (n % 2) * 22);
+      leaveMark(PRINT, p.x, p.y, rand(-25, 25) + (st.facing < 0 ? -15 : 15));
+      n++;
+      after(260, () => { st.alt = false; redraw(); after(380, one); });
+    };
+    after(350, one);
   });
 }
 
@@ -340,27 +488,25 @@ function doBlink() {
   setTimeout(() => { st.blink = false; redraw(); }, 140);
 }
 
-// The idle loop: blink often, sometimes flick the tail, walk, change shape,
-// take a nap, eat, or chase a butterfly.
+// The idle loop: mostly strolls, plus naps, meals, a butterfly, the ball of yarn,
+// scratching or tapping the screen, and now and then a change of shape.
+const ACTIONS = [
+  [stroll, 26], [yarn, 12], [play, 9], [sleep, 9], [eat, 8], [scratch, 9], [tap, 9], [morph, 6],
+  [doBlink, 8], [wagTail, 4]
+];
 function tick() {
   if (!el || !el.isConnected || document.hidden) return;   // resumes on the next mount / tab focus
   if (st.busy) { schedule(); return; }
-  const roll = Math.random();
-  if (roll < 0.26) walk();
-  else if (roll < 0.40) morph();
-  else if (roll < 0.52) sleep();
-  else if (roll < 0.64) eat();
-  else if (roll < 0.76) play();
-  else {
-    if (roll < 0.9) doBlink(); else wagTail();
-    schedule();
-  }
+  let roll = Math.random() * ACTIONS.reduce((s, a) => s + a[1], 0);
+  const [fn] = ACTIONS.find((a) => (roll -= a[1]) < 0) || ACTIONS[0];
+  fn();
+  if (fn === doBlink || fn === wagTail) schedule();
 }
 
 function schedule(ms) {
   clearTimeout(timer);
   if (reduce()) return;
-  timer = setTimeout(tick, ms != null ? ms : rand(2200, 4800));
+  timer = setTimeout(tick, ms != null ? ms : rand(2000, 4200));
 }
 
 // Puts the cat into a slot element of the view just rendered (or does nothing without one).
@@ -374,9 +520,12 @@ export function mountMascot(slot) {
   if (!st.busy) schedule(900);
 }
 
-// For checking the poses by hand (browser console): mascotDo('sleep' | 'eat' | 'play' | 'morph' | 'walk').
+// For checking by hand (browser console):
+// mascotDo('stroll' | 'yarn' | 'play' | 'sleep' | 'eat' | 'scratch' | 'tap' | 'morph').
 export function mascotDo(name) {
-  if (!el || st.busy) return false;
-  ({ sleep, eat, play, morph, walk })[name]();
+  if (!el) return false;
+  if (st.stop) st.stop();
+  if (st.busy) return false;
+  ({ stroll, yarn, play, sleep, eat, scratch, tap, morph })[name]();
   return true;
 }
