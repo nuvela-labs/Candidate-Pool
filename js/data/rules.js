@@ -59,8 +59,8 @@ export function pjtReturn(c, unit) {
 export function pjtDecide(c, unit, decision) {
   if (c.location !== unit) throw new Error(`${c.id} ไม่ได้อยู่ใน Pool ของ ${unit}`);
   assertDecision(decision);
-  if (decision === 'นัดสัมภาษณ์แล้ว') throw new Error(`สถานะนี้ตั้งได้เมื่อ ${HRS} ยืนยันนัดเท่านั้น`);
-  if (decision === OTHER) throw new Error(`สถานะนี้ตั้งได้โดย ${HRS} เท่านั้น`);
+  if (decision === 'นัดสัมภาษณ์แล้ว') throw new Error('สถานะนี้ตั้งได้เมื่อยืนยันนัดแล้วเท่านั้น');
+  if (decision === OTHER) throw new Error('สถานะนี้ตั้งได้โดยผู้ดูแลระบบเท่านั้น');
   return {
     ...c, ...(decision === 'เรียกสัมภาษณ์' ? {} : CLEARED_INTERVIEW), decision,
     holdUntil: decision === 'รอพิจารณา' ? c.holdUntil : null

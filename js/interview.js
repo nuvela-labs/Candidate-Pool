@@ -46,7 +46,7 @@ export function openInterviewForm(c, { asHrs = false, onSubmit }) {
       <div class="field span-2" data-when="onsite" ${mode === 'onsite' ? '' : 'hidden'}><label for="i-loc">สถานที่สัมภาษณ์</label><input id="i-loc" class="input" placeholder="เช่น ห้องประชุม 3 อาคาร A" value="${esc(c.interviewLocation || '')}"></div>
       ${asHrs
         ? `<div class="field span-2" data-when="online" ${mode === 'online' ? '' : 'hidden'}><label for="i-link">ลิงก์เข้าสัมภาษณ์ Online</label><input id="i-link" class="input" type="url" placeholder="https://" value="${esc(c.meetingLink || '')}"></div>`
-        : `<p class="muted span-2" data-when="online" ${mode === 'online' ? '' : 'hidden'} style="font-size:14px">${esc(HRS)} จะสร้างลิงก์เข้าสัมภาษณ์และส่งให้หลังยืนยันนัด</p>`}
+        : `<p class="muted span-2" data-when="online" ${mode === 'online' ? '' : 'hidden'} style="font-size:14px">จะได้รับลิงก์เข้าสัมภาษณ์หลังยืนยันนัด</p>`}
 
       <fieldset class="span-2" style="margin:0;padding:0;border:0;display:flex;flex-direction:column;gap:12px">
         <legend class="label" style="padding:0;margin-bottom:10px;font-size:14px;font-weight:600">ผู้สัมภาษณ์</legend>
@@ -59,7 +59,7 @@ export function openInterviewForm(c, { asHrs = false, onSubmit }) {
       <div class="error-box span-2" data-err hidden role="alert"></div>
       <div class="modal-actions span-2">
         <button type="button" class="btn" data-close>ยกเลิก</button>
-        <button type="submit" class="btn ${asHrs ? 'btn-violet' : 'btn-dark'}">${asHrs ? 'ยืนยันนัดและแจ้งหน่วยงาน' : `ส่งคำขอถึง ${esc(HRS)}`}</button>
+        <button type="submit" class="btn ${asHrs ? 'btn-violet' : 'btn-dark'}">${asHrs ? 'ยืนยันนัดและแจ้งหน่วยงาน' : 'ส่งคำขอนัด'}</button>
       </div>
     </form>`, (dlg, close) => {
     const list = dlg.querySelector('[data-people]');
@@ -137,10 +137,10 @@ export function showInterviewDetail(c, { actions = [], onAction } = {}) {
       <div><dt>วันและเวลา</dt><dd>${esc(fmtDateTime(c.interviewAt))}</dd></div>
       <div><dt>รูปแบบ</dt><dd>${esc(MODE_LABEL[c.interviewMode] || '—')}</dd></div>
       ${c.interviewMode === 'onsite' ? `<div class="span-2" style="grid-column:span 2"><dt>สถานที่</dt><dd>${esc(c.interviewLocation || '—')}</dd></div>` : ''}
-      ${c.interviewMode === 'online' ? `<div style="grid-column:span 2"><dt>ลิงก์เข้าสัมภาษณ์</dt><dd>${safeUrl(c.meetingLink) ? `<a href="${esc(safeUrl(c.meetingLink))}" target="_blank" rel="noopener noreferrer">${esc(c.meetingLink)}</a>` : `<span class="muted">รอ ${esc(HRS)} ส่งลิงก์</span>`}</dd></div>` : ''}
+      ${c.interviewMode === 'online' ? `<div style="grid-column:span 2"><dt>ลิงก์เข้าสัมภาษณ์</dt><dd>${safeUrl(c.meetingLink) ? `<a href="${esc(safeUrl(c.meetingLink))}" target="_blank" rel="noopener noreferrer">${esc(c.meetingLink)}</a>` : `<span class="muted">รอลิงก์</span>`}</dd></div>` : ''}
       ${c.projectName ? `<div><dt>ชื่อโครงการ</dt><dd>${esc(c.projectName)}</dd></div>` : ''}
       ${c.remark ? `<div><dt>หมายเหตุ</dt><dd>${esc(c.remark)}</dd></div>` : ''}
-      ${c.confirmNote ? `<div style="grid-column:span 2"><dt>ข้อความจาก ${esc(HRS)}</dt><dd>${esc(c.confirmNote)}</dd></div>` : ''}
+      ${c.confirmNote ? `<div style="grid-column:span 2"><dt>ข้อความยืนยันนัด</dt><dd>${esc(c.confirmNote)}</dd></div>` : ''}
     </dl>
     <div style="display:flex;flex-direction:column;gap:8px">
       <span class="label" style="font-size:14px;font-weight:600">ผู้สัมภาษณ์</span>

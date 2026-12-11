@@ -273,7 +273,7 @@ async function start() {
       if (r.title) document.title = r.title;
       return render();
     }
-    if (!id) { st.view = 'error'; st.error = 'ลิงก์ไม่ครบ กรุณาเปิดจากลิงก์ที่ได้รับจาก Recruiter'; return render(); }
+    if (!id) { st.view = 'error'; st.error = 'ลิงก์ไม่ครบ กรุณาเปิดจากลิงก์ที่ได้รับอีกครั้ง'; return render(); }
     const test = await store.assessmentPublic(id);
     if (!test) { st.view = 'error'; st.error = 'ไม่พบแบบทดสอบนี้ ลิงก์อาจไม่ถูกต้อง'; return render(); }
     st.test = test;

@@ -61,7 +61,7 @@ export function mountLogin(root, { store, go }) {
             </div>`;
 
   const adminFields = () => `
-            <div class="info-box" style="font-size:14px">${ICONS.shield}<span>สำหรับผู้ดูแลระบบ ${esc(ADMIN)}: ส่งผู้สมัครเข้า Pool ของทุกแผนก ดึงกลับ ยืนยันนัดสัมภาษณ์ และจัดการบัญชีผู้ใช้</span></div>
+            <div class="info-box" style="font-size:14px">${ICONS.shield}<span>สำหรับผู้ดูแลระบบ (${esc(ADMIN)}): ส่งผู้สมัครเข้า Pool ของทุกแผนก ดึงกลับ ยืนยันนัดสัมภาษณ์ และจัดการบัญชีผู้ใช้</span></div>
             <div class="field">
               <label for="login-user">Username</label>
               <input id="login-user" class="input" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" value="${esc(st.username)}" required>
@@ -85,7 +85,7 @@ export function mountLogin(root, { store, go }) {
         <section class="hero" aria-labelledby="hero-title">
           <span class="eyebrow" data-enter><span class="dot" style="background:#5B3DF5;width:8px;height:8px"></span>สื่อกลางการสรรหา ให้ตรงใจ</span>
           <h1 id="hero-title" data-enter>คัดคนที่ใช่<br>ให้ทีมของคุณ</h1>
-          <p class="hero-lead" data-enter>เลือกผู้สมัครจาก Candidate Pool ที่ ${esc(HRS)} คัดกรองแล้ว เข้า Pool ของแผนกคุณ เปรียบเทียบ ตัดสินใจ และนัดสัมภาษณ์ได้ในที่เดียว</p>
+          <p class="hero-lead" data-enter>เลือกผู้สมัครจาก Candidate Pool ที่คัดกรองแล้ว เข้า Pool ของแผนกคุณ เปรียบเทียบ ตัดสินใจ และนัดสัมภาษณ์ได้ในที่เดียว</p>
           <div class="shapes" aria-hidden="true">
             <div class="shape-grid">${TILES}</div>
             <div class="float-chip" data-float style="left:6%;top:-26px">
@@ -99,7 +99,7 @@ export function mountLogin(root, { store, go }) {
         <section class="login-card" aria-labelledby="login-title">
           <div class="mascot-slot" data-mascot></div>
           <div style="display:flex;flex-direction:column;gap:6px">
-            <h2 id="login-title" style="font-size:30px;font-weight:700">${isAdmin() ? `เข้าสู่ระบบ ${esc(ADMIN)}` : 'เข้าสู่ระบบ'}</h2>
+            <h2 id="login-title" style="font-size:30px;font-weight:700">${isAdmin() ? 'เข้าสู่ระบบผู้ดูแลระบบ' : 'เข้าสู่ระบบ'}</h2>
             <p class="muted" style="font-size:15px">${isAdmin() ? 'ใส่ Username และ Password ของผู้ดูแลระบบ' : 'เลือกฝ่ายและแผนกของคุณ แล้วใส่รหัสผ่าน'}</p>
           </div>
           <form data-form style="display:flex;flex-direction:column;gap:16px" novalidate>
@@ -111,14 +111,14 @@ export function mountLogin(root, { store, go }) {
           </form>
           ${isAdmin()
             ? (loginDivisions().length ? '<p class="login-switch"><button type="button" class="link-btn" data-login-mode="unit">← กลับไปเข้าสู่ระบบแผนก</button></p>' : '')
-            : `<p class="login-switch"><button type="button" class="link-btn" data-login-mode="admin">เข้าสู่ระบบ ${esc(ADMIN)}</button></p>`}
+            : `<p class="login-switch"><button type="button" class="link-btn" data-login-mode="admin">สำหรับผู้ดูแลระบบ (${esc(ADMIN)})</button></p>`}
           ${store.mode === 'demo'
             ? `<p class="demo-banner"><strong>โหมดสาธิต:</strong> ข้อมูลเก็บในเบราว์เซอร์นี้เท่านั้น และไม่ตรวจรหัสผ่าน${isAdmin() ? ' (Username ของ Admin: admin-hr)' : ''} ห้ามใช้กับข้อมูลผู้สมัครจริง</p>`
-            : `<p class="muted" style="font-size:13px;line-height:1.6;text-align:center">${isAdmin() ? `เฉพาะบัญชี ${esc(ADMIN)} เท่านั้น` : 'แต่ละแผนกเลือกผู้สมัครได้เฉพาะเข้า Pool ของแผนกตนเอง'}</p>`}
+            : `<p class="muted" style="font-size:13px;line-height:1.6;text-align:center">${isAdmin() ? 'เฉพาะบัญชีผู้ดูแลระบบเท่านั้น' : 'แต่ละแผนกเลือกผู้สมัครได้เฉพาะเข้า Pool ของแผนกตนเอง'}</p>`}
         </section>
       </main>
       <footer class="login-foot">
-        <a class="btn btn-sm" href="guide.html" target="_blank" rel="noopener" title="เปิดคู่มือในแท็บใหม่">${ICONS.doc} คู่มือการใช้งาน</a>
+        <a class="btn btn-sm" href="guide.html" target="_blank" rel="noopener" title="คู่มือสำหรับแผนก (เปิดแท็บใหม่)">${ICONS.doc} คู่มือการใช้งาน</a>
       </footer>
     </div>`;
 

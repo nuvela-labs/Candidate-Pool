@@ -26,7 +26,7 @@ export function unitFullLabel(unit) {
 
 export const MODE_LABEL = { online: 'Online', onsite: 'Onsite' };
 export const INTERVIEW_STATUS = {
-  requested: { label: `รอ ${CONFIG.hrsName} ยืนยันนัด`, color: '#FF7A3D', bg: '#FFF1E8', fg: '#7A2E00' },
+  requested: { label: 'รอยืนยันนัด', color: '#FF7A3D', bg: '#FFF1E8', fg: '#7A2E00' },
   confirmed: { label: 'ยืนยันนัดแล้ว', color: '#5B3DF5', bg: '#5B3DF5', fg: '#FFFFFF' }
 };
 export function interviewerText(list) {

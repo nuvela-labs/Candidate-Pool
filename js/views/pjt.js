@@ -43,7 +43,7 @@ export function mountPjt(root, { store, session, signOut, onCleanup }) {
     if (c.interviewStatus === 'requested') {
       return `<div class="interview-box requested">
         <span style="display:flex;flex-direction:column;gap:2px">
-          <strong style="font-size:15px">รอ ${esc(HRS)} ยืนยันนัด</strong>
+          <strong style="font-size:15px">รอยืนยันนัด</strong>
           <span>${esc(fmtDateTime(c.interviewAt))} · ${esc(MODE_LABEL[c.interviewMode])} · ผู้สัมภาษณ์ ${(c.interviewers || []).length} คน</span>
         </span>
         <button type="button" class="btn btn-sm" data-request="${esc(c.id)}">แก้ไขคำขอ</button>
@@ -121,7 +121,7 @@ export function mountPjt(root, { store, session, signOut, onCleanup }) {
         ] })}
       </div>
       <div class="card-foot">
-        <span class="muted" style="font-size:13px">${c.assignedBy === unit ? 'คุณเลือกจาก Candidate Pool' : `${esc(HRS)} ส่งเข้า Pool นี้`}</span>
+        <span class="muted" style="font-size:13px">${c.assignedBy === unit ? 'คุณเลือกจาก Candidate Pool' : 'ส่งเข้า Pool นี้ให้คุณ'}</span>
       </div>
     </article>`;
   }
@@ -170,7 +170,7 @@ export function mountPjt(root, { store, session, signOut, onCleanup }) {
     const count = (fn) => m.filter(fn).length;
     const kpis = [
       { label: 'รอพิจารณา', v: count((c) => c.decision === 'รอพิจารณา'), bg: '#FFD84D', fg: '#111', deco: '#fff', shape: '999px' },
-      { label: `รอ ${HRS} ยืนยันนัด`, v: count((c) => c.interviewStatus === 'requested'), bg: '#FF7A3D', fg: '#111', deco: '#FFB3D1', shape: '88px 0 0 0' },
+      { label: 'รอยืนยันนัด', v: count((c) => c.interviewStatus === 'requested'), bg: '#FF7A3D', fg: '#111', deco: '#FFB3D1', shape: '88px 0 0 0' },
       { label: 'นัดสัมภาษณ์แล้ว', v: count((c) => c.interviewStatus === 'confirmed'), bg: '#5B3DF5', fg: '#fff', deco: '#C8F169', shape: '999px' },
       { label: 'ทั้งหมดใน Pool', v: m.length, bg: '#8EC5FF', fg: '#111', deco: '#111', shape: '0 88px 0 0' }
     ];
@@ -183,7 +183,7 @@ export function mountPjt(root, { store, session, signOut, onCleanup }) {
     const bar = filterBarHTML(st.f, positionsOf(V === 'mine' ? m : p), { prefix: 'pf', dirty: !!st.q || (V === 'mine' && st.filter !== 'all') });
     const HEAD = {
       mine: [`Pool ของ ${unit}`, `ขอนัดสัมภาษณ์ภายใน ${CONFIG.holdHours} ชม. หลังดึงเข้า Pool หรือส่งคืน Candidate Pool`],
-      market: ['Candidate Pool', `ผู้สมัครที่ ${HRS} คัดกรองแล้วและยังไม่อยู่ใน Pool ของแผนกใด`],
+      market: ['Candidate Pool', 'ผู้สมัครที่คัดกรองแล้วและยังไม่อยู่ใน Pool ของแผนกใด'],
       calendar: ['ปฏิทินสัมภาษณ์', `นัดสัมภาษณ์ของ ${unit} ทั้งที่รอยืนยันและยืนยันแล้ว`]
     };
 
@@ -242,7 +242,7 @@ export function mountPjt(root, { store, session, signOut, onCleanup }) {
         <div class="toolbar"><span></span>${searchBox()}</div>
         ${bar}
         ${shownPool.length ? groupsHTML(shownPool, poolCard, 'Candidate Pool')
-          : emptyState(p.length ? 'ไม่มีผู้สมัครตามตัวกรองนี้' : 'Candidate Pool ยังไม่มีผู้สมัครที่ว่างอยู่', p.length ? 'ลองเปลี่ยนตัวกรองหรือคำค้นหา' : `เมื่อ ${HRS} เพิ่มผู้สมัครใหม่ จะแสดงที่นี่`)}`}
+          : emptyState(p.length ? 'ไม่มีผู้สมัครตามตัวกรองนี้' : 'Candidate Pool ยังไม่มีผู้สมัครที่ว่างอยู่', p.length ? 'ลองเปลี่ยนตัวกรองหรือคำค้นหา' : 'เมื่อมีผู้สมัครใหม่ จะแสดงที่นี่')}`}
     </main>`;
 
     if (st.animate && !st.loading) {
@@ -265,7 +265,7 @@ export function mountPjt(root, { store, session, signOut, onCleanup }) {
     onSubmit: async (data) => {
       await store.requestInterview(c.id, data);
       await reload();
-      toast(`ส่งคำขอนัดสัมภาษณ์ ${c.id} ถึง ${HRS} แล้ว`);
+      toast(`ส่งคำขอนัดสัมภาษณ์ ${c.id} แล้ว`);
     }
   });
   const detail = (c) => showInterviewDetail(c, {
@@ -332,7 +332,7 @@ export function mountPjt(root, { store, session, signOut, onCleanup }) {
   async function returnCandidate(c) {
     const ok = await confirmDialog({
       title: `ส่งคืน ${c.name} กลับ Candidate Pool?`,
-      body: `ผู้สมัครจะออกจาก Pool ของคุณ และแผนกอื่นเลือกได้ นัดสัมภาษณ์ของคุณจะถูกล้าง${c.interviewStatus ? ` (${HRS} จะได้รับการแจ้งเตือน)` : ''}`,
+      body: `ผู้สมัครจะออกจาก Pool ของคุณ และแผนกอื่นเลือกได้ นัดสัมภาษณ์ของคุณจะถูกล้าง`,
       confirm: 'ส่งคืน Candidate Pool'
     });
     if (!ok) return;

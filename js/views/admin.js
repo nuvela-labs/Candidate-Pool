@@ -30,7 +30,7 @@ const HEAD = {
   tests: ['แบบทดสอบ', 'ส่งลิงก์ให้พนักงานหรือผู้สมัครทำแบบทดสอบโดยไม่ต้องเข้าสู่ระบบ ผลเปิดให้ดูสรุปแยกตามแบบทดสอบเฉพาะในหน้า Admin'],
   usage: ['การใช้งานระบบ', 'แต่ละบัญชีเข้ามาใช้งานกี่ครั้งและทำอะไรบ้าง เช่น เลือกผู้สมัครเข้า Pool นัดสัมภาษณ์ และเปรียบเทียบผู้สมัคร'],
   overview: ['ภาพรวมระบบ', 'สรุปผู้สมัครทุก Pool และคำขอนัดสัมภาษณ์ที่รอยืนยัน'],
-  pool: ['ผู้สมัครทั้งหมด', `ในฐานะ ${HRS} คุณส่งผู้สมัครเข้า Pool ของทุกแผนก ดึงกลับ Candidate Pool จัดนัด และแก้ไขสถานะได้ทุกรายการ`],
+  pool: ['ผู้สมัครทั้งหมด', `ในฐานะผู้ดูแลระบบ คุณส่งผู้สมัครเข้า Pool ของทุกแผนก ดึงกลับ Candidate Pool จัดนัด และแก้ไขสถานะได้ทุกรายการ`],
   calendar: ['ปฏิทินสัมภาษณ์', 'นัดสัมภาษณ์ของทุกแผนก คลิกที่นัดเพื่อดูรายละเอียดหรือยืนยัน'],
   users: ['ผู้ใช้และสิทธิ์', 'บัญชีเข้าสู่ระบบแยกตามแผนก แต่ละแผนกเลือกผู้สมัครได้เฉพาะเข้า Pool ของตนเอง']
 };
@@ -46,7 +46,7 @@ const PERMS = [
   ['นัดสัมภาษณ์', 'จัดนัด / ยืนยันนัด + ส่งลิงก์', YES, 'ส่งคำขอนัด (เฉพาะ Pool ตนเอง)', PART],
   ['ปฏิทินสัมภาษณ์', 'ทุกแผนก', YES, 'เฉพาะแผนกตนเอง', PART],
   ['เปรียบเทียบผู้สมัคร', 'ทุก Pool', YES, 'Candidate Pool + Pool ตนเอง', PART],
-  ['ดูเงินเดือนผู้สมัคร', 'ได้เสมอ', YES, `เฉพาะรายที่ ${HRS} เปิดให้เห็น (เริ่มต้น: ไม่เห็น)`, PART],
+  ['ดูเงินเดือนผู้สมัคร', 'ได้เสมอ', YES, `เฉพาะรายที่ผู้ดูแลระบบเปิดให้เห็น (เริ่มต้น: ไม่เห็น)`, PART],
   ['เพิ่ม / แก้ไข / นำเข้าข้อมูลผู้สมัคร', 'ได้', YES, 'ไม่ได้', NO],
   ['จัดการฝ่าย แผนก บัญชีผู้ใช้และรหัสผ่าน', 'ได้', YES, 'ไม่ได้', NO]
 ];
@@ -395,6 +395,7 @@ export function mountAdmin(root, { store, session, signOut, onCleanup }) {
       </aside>
       <main class="admin-main">
         <div class="account-bar">
+          <a class="btn btn-sm btn-ghost" href="admin-guide.html" target="_blank" rel="opener" title="คู่มือผู้ดูแลระบบ (เปิดแท็บใหม่)">${ICONS.doc} คู่มือผู้ดูแลระบบ</a>
           ${bellHTML(st.notifs)}
           <span class="account-name"><span class="avatar-sm" aria-hidden="true">${esc((session.username || 'H').charAt(0).toUpperCase())}</span>${esc(session.username)}</span>
           <button type="button" class="btn btn-sm btn-ghost" data-signout title="ออกจากระบบ">${ICONS.logout} ออกจากระบบ</button>
@@ -477,8 +478,8 @@ export function mountAdmin(root, { store, session, signOut, onCleanup }) {
         ${f('experience', 'ประสบการณ์รวม (ปี)', v.experience, 'number')}
         ${f('education', 'การศึกษา', v.education)}
         ${f('company', 'บริษัทล่าสุด', v.company)}
-        ${f('email', `อีเมล <span class="hr-only">เห็นเฉพาะ ${esc(HRS)}</span>`, v.email, 'email')}
-        ${f('phone', `เบอร์โทรศัพท์ <span class="hr-only">เห็นเฉพาะ ${esc(HRS)}</span>`, v.phone, 'tel')}
+        ${f('email', `อีเมล <span class="hr-only">เห็นเฉพาะ ${esc(ADMIN)}</span>`, v.email, 'email')}
+        ${f('phone', `เบอร์โทรศัพท์ <span class="hr-only">เห็นเฉพาะ ${esc(ADMIN)}</span>`, v.phone, 'tel')}
         ${f('cvUrl', 'ลิงก์ Resume / CV', v.cvUrl, 'url')}
         ${f('salaryCurrent', 'เงินเดือนปัจจุบัน', v.salaryCurrent, 'number')}
         ${f('salaryExpected', 'เงินเดือนคาดหวัง', v.salaryExpected, 'number')}

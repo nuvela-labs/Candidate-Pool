@@ -57,7 +57,7 @@ export function openCompare(all, preselected = [], { pos = 'all' } = {}) {
     <div class="modal-head">
       <div style="display:flex;flex-direction:column;gap:4px">
         <h2 id="modal-title">เปรียบเทียบผู้สมัคร</h2>
-        <p class="muted" style="font-size:15px">เลือกได้สูงสุด ${MAX} คน · คะแนนแต่ละมิติเต็ม 5 จาก ${esc(HRS)}</p>
+        <p class="muted" style="font-size:15px">เลือกได้สูงสุด ${MAX} คน · คะแนนแต่ละมิติเต็ม 5</p>
       </div>
       <button type="button" class="icon-btn" data-close aria-label="ปิด">${ICONS.close}</button>
     </div>
@@ -124,7 +124,7 @@ export function openCompare(all, preselected = [], { pos = 'all' } = {}) {
             <tr><th scope="row">Candidate Score</th>${sel.map((c) => `<td><strong>${pct(candScore(c))}</strong></td>`).join('')}</tr></tbody>
           </table>
         </div>
-        ${sel.some((c) => scoredCount(c) < dims.length) ? `<p class="muted" style="font-size:13px">— คือมิติที่ ${esc(HRS)} ยังไม่ให้คะแนน (แสดงที่จุดกึ่งกลางกราฟ)</p>` : ''}
+        ${sel.some((c) => scoredCount(c) < dims.length) ? `<p class="muted" style="font-size:13px">— คือมิติที่ยังไม่มีคะแนน (แสดงที่จุดกึ่งกลางกราฟ)</p>` : ''}
         ${scoreNote()}
         <p class="muted" style="font-size:12px">ตัวเลขสีเขียวคือคะแนนสูงสุดของมิตินั้น คะแนนเป็นตัวช่วยประกอบการตัดสินใจ ไม่ใช่ผลการประเมินสุดท้าย</p>`;
       anim.radar(chartEl.querySelectorAll('.radar-shape'));

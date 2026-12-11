@@ -2,7 +2,7 @@
 // `actions` = [{ id, label, primary, danger }]; the popup closes before onAction runs.
 import { store } from './data/store.js';
 import {
-  esc, ICONS, HRS, POOL, DECISION_STYLE, decisionLabel, INTERVIEW_STATUS, MODE_LABEL, avatarFor, recommendationFor, recLabel,
+  esc, ICONS, HRS, ADMIN, POOL, DECISION_STYLE, decisionLabel, INTERVIEW_STATUS, MODE_LABEL, avatarFor, recommendationFor, recLabel,
   fmtDate, fmtDateTime, baht, pct, openModal, isNew, NEW_BADGE, holdLeft, safeUrl, locLabel, unitFullLabel, matchColor, candScore, scoredDims, DIMENSIONS, dimInfo, NOTE_FROM, preTag, scoreNote
 } from './ui.js';
 
@@ -11,7 +11,7 @@ const fact = (label, value, wide = false) =>
 
 function salaryFacts(c, showSalary) {
   if (!showSalary) {
-    return fact('เงินเดือน', `<span class="muted" style="font-weight:500">${esc(HRS)} ยังไม่เปิดให้เห็นเงินเดือนของผู้สมัครรายนี้</span>`, true);
+    return fact('เงินเดือน', `<span class="muted" style="font-weight:500">ยังไม่เปิดให้เห็นเงินเดือนของผู้สมัครรายนี้</span>`, true);
   }
   const raise = c.salaryCurrent && c.salaryExpected != null
     ? Math.round(((c.salaryExpected - c.salaryCurrent) / c.salaryCurrent) * 100) : null;
@@ -22,13 +22,13 @@ function salaryFacts(c, showSalary) {
 function contactFacts(c) {
   const mail = c.email ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : '—';
   const tel = c.phone ? `<a href="tel:${esc(String(c.phone).replace(/[^0-9+]/g, ''))}">${esc(c.phone)}</a>` : '—';
-  const hr = (label, value) => `<div><dt>${esc(label)} <span class="hr-only">เห็นเฉพาะ ${esc(HRS)}</span></dt><dd>${value}</dd></div>`;
+  const hr = (label, value) => `<div><dt>${esc(label)} <span class="hr-only">เห็นเฉพาะ ${esc(ADMIN)}</span></dt><dd>${value}</dd></div>`;
   return hr('อีเมล', mail) + hr('เบอร์โทรศัพท์', tel);
 }
 
 function scoreBasis(c) {
   const n = scoredDims(c);
-  if (!n) return `รอ ${esc(HRS)} ให้คะแนนรายมิติ`;
+  if (!n) return 'ยังไม่มีคะแนนรายมิติ';
   return n === DIMENSIONS.length ? `คำนวณจาก ${n} มิติ` : `คำนวณจาก ${n} จาก ${DIMENSIONS.length} มิติ`;
 }
 
@@ -37,7 +37,7 @@ function scoreSection(c) {
   if (!DIMENSIONS.some((d) => s[d.key])) return '';
   return `
     <section class="profile-section" aria-labelledby="pf-sc">
-      <h3 id="pf-sc">คะแนนรายมิติ <span class="muted" style="font-size:13px;font-weight:500">จาก ${esc(HRS)} · เต็ม 5</span></h3>
+      <h3 id="pf-sc">คะแนนรายมิติ <span class="muted" style="font-size:13px;font-weight:500">เต็ม 5</span></h3>
       ${scoreNote()}
       <ul class="score-list">${DIMENSIONS.map((d) => `<li><span style="display:inline-flex;align-items:center;gap:6px">${esc(d.full)} ${dimInfo(d)}</span>${s[d.key]
         ? `<span class="score-dots" role="img" aria-label="${s[d.key]} จาก 5">${[1, 2, 3, 4, 5].map((x) => `<i class="${x <= s[d.key] ? 'on' : ''}"></i>`).join('')}</span>`
@@ -56,10 +56,10 @@ function interviewSection(c) {
         ${fact('วันและเวลา', esc(fmtDateTime(c.interviewAt)))}
         ${fact('รูปแบบ', esc(MODE_LABEL[c.interviewMode] || '—'))}
         ${c.interviewMode === 'onsite' ? fact('สถานที่', esc(c.interviewLocation || '—'), true) : ''}
-        ${c.interviewMode === 'online' ? fact('ลิงก์เข้าสัมภาษณ์', link ? `<a href="${esc(link)}" target="_blank" rel="noopener noreferrer">${esc(c.meetingLink)}</a>` : `<span class="muted">รอ ${esc(HRS)} ส่งลิงก์</span>`, true) : ''}
+        ${c.interviewMode === 'online' ? fact('ลิงก์เข้าสัมภาษณ์', link ? `<a href="${esc(link)}" target="_blank" rel="noopener noreferrer">${esc(c.meetingLink)}</a>` : `<span class="muted">รอลิงก์</span>`, true) : ''}
         ${c.projectName ? fact('ชื่อโครงการ', esc(c.projectName)) : ''}
         ${c.remark ? fact('หมายเหตุ', esc(c.remark)) : ''}
-        ${c.confirmNote ? fact(`ข้อความจาก ${HRS}`, esc(c.confirmNote), true) : ''}
+        ${c.confirmNote ? fact('ข้อความยืนยันนัด', esc(c.confirmNote), true) : ''}
       </dl>
       <ul class="people-list">${(c.interviewers || []).map((p) => `<li><strong>${esc(p.name)}</strong><span class="muted">${esc([p.position, p.department].filter(Boolean).join(' · '))}</span></li>`).join('')}</ul>
     </section>`;

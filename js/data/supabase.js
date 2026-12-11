@@ -201,7 +201,7 @@ export const supabaseStore = {
     if (!p) return fail(`บัญชีนี้ยังไม่ได้กำหนดสิทธิ์ กรุณาติดต่อ ${CONFIG.hrsName}`);
     if (!p.active) return fail(`บัญชีนี้ถูกปิดใช้งาน กรุณาติดต่อ ${CONFIG.hrsName}`);
     // The Admin form signs in Admin accounts only; a unit account goes through the unit form.
-    if (role === 'admin' && p.role !== 'admin') return fail(`บัญชีนี้ไม่ใช่บัญชี ${CONFIG.adminName} กรุณาเข้าสู่ระบบด้วยการเลือกฝ่ายและแผนก`);
+    if (role === 'admin' && p.role !== 'admin') return fail('บัญชีนี้ไม่ใช่บัญชีผู้ดูแลระบบ กรุณาเข้าสู่ระบบด้วยการเลือกฝ่ายและแผนก');
     return { userId: p.id, username: accountName(p), role: p.role, unit: p.unit };
   },
 

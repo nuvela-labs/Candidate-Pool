@@ -221,7 +221,7 @@ export const demoStore = {
     const expected = role === 'admin' ? String(username).trim().toLowerCase() : String(unit).toLowerCase();
     const u = db.users.find((x) => x.id === expected);
     if (!u) throw new Error(role === 'admin' ? 'Username หรือรหัสผ่านไม่ถูกต้อง' : 'ไม่พบบัญชีนี้');
-    if (role === 'admin' && u.role !== 'admin') throw new Error(`บัญชีนี้ไม่ใช่บัญชี ${CONFIG.adminName} กรุณาเข้าสู่ระบบด้วยการเลือกฝ่ายและแผนก`);
+    if (role === 'admin' && u.role !== 'admin') throw new Error('บัญชีนี้ไม่ใช่บัญชีผู้ดูแลระบบ กรุณาเข้าสู่ระบบด้วยการเลือกฝ่ายและแผนก');
     if (!u.active) throw new Error(`บัญชีนี้ถูกปิดใช้งาน กรุณาติดต่อ ${HRS}`);
     session = { userId: u.id, username: u.username, role: u.role, unit: u.unit };
     try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch (e) { /* ignore */ }
@@ -289,7 +289,7 @@ export const demoStore = {
     requireSession('admin');
     const next = put(rules.hrsSetInterview(find(id), data));
     if (next.location !== POOL) {
-      notify(next.location, 'interview_confirmed', next, `${HRS} ยืนยันนัดสัมภาษณ์ ${next.id} ${next.name}`,
+      notify(next.location, 'interview_confirmed', next, `ยืนยันนัดสัมภาษณ์ ${next.id} ${next.name} แล้ว`,
         `${rules.whenText(next.interviewAt)} · ${MODE_LABEL[next.interviewMode]}${next.interviewMode === 'onsite' ? ' · ' + next.interviewLocation : ''}${next.confirmNote ? ' · ' + next.confirmNote : ''}`,
         next.meetingLink);
       save();

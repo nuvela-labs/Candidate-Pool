@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>คู่มือผู้ดูแลระบบ (Admin) · Candidate Pool</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='8' cy='8' r='7' fill='%235B3DF5'/%3E%3Cpath d='M17 15a7 7 0 0 1 14 0z' fill='%23FF7A3D'/%3E%3Cpath d='M1 17h14v14A14 14 0 0 1 1 17z' fill='%23111'/%3E%3Ccircle cx='24' cy='24' r='7' fill='%23C8F169'/%3E%3C/svg%3E">
+  <style>
+    /* Guide layout only; every UI sample below uses the app's own classes from css/styles.css. */
+    html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    .guide-hero { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 28px; align-items: center; padding: clamp(24px, 4vw, 44px); border-radius: 36px; background: #111; color: #fff; overflow: hidden; position: relative; }
+    .guide-hero h1 { font-size: clamp(32px, 4.4vw, 56px); line-height: 1.12; font-weight: 700; letter-spacing: -0.02em; }
+    .guide-hero p { color: #D9D7D0; font-size: 17px; line-height: 1.7; margin-top: 14px; }
+    .hero-shapes { position: relative; min-height: 220px; }
+    .hero-shapes span { position: absolute; }
+    .flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; counter-reset: flow; }
+    .flow li { list-style: none; position: relative; padding: 20px 18px 18px; border-radius: 24px; background: #fff; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.55; }
+    .flow li strong { font-size: 16px; }
+    .flow li::before { counter-increment: flow; content: counter(flow); width: 34px; height: 34px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; margin-bottom: 4px; }
+    .flow li:nth-child(1)::before { background: var(--orange); }
+    .flow li:nth-child(2)::before { background: var(--sun); }
+    .flow li:nth-child(3)::before { background: var(--violet); color: #fff; }
+    .flow li:nth-child(4)::before { background: var(--lime); }
+    .flow { padding: 0; margin: 0; }
+
+    .guide-body { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 36px; align-items: start; }
+    .toc { position: sticky; top: 20px; display: flex; flex-direction: column; gap: 2px; padding: 14px; border-radius: 24px; background: #fff; max-height: calc(100vh - 40px); overflow: auto; }
+    .toc strong { font-size: 13px; color: var(--muted-2); padding: 6px 12px 8px; }
+    .toc a { display: flex; gap: 10px; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 12px; color: var(--ink); text-decoration: none; font-size: 14px; font-weight: 600; }
+    .toc a:hover { background: var(--soft); color: var(--ink); }
+    .toc a[aria-current="true"] { background: var(--ink); color: #fff; }
+    .toc a .n { font-family: var(--mono); font-size: 12px; opacity: .6; min-width: 18px; }
+
+    .g-section { display: flex; flex-direction: column; gap: 18px; padding-bottom: 44px; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
+    .g-section:last-child { border-bottom: 0; }
+    .g-kicker { font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--violet-ink); }
+    .g-section > h2 { font-size: clamp(26px, 3vw, 36px); font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
+    .g-lead { font-size: 16px; line-height: 1.75; color: var(--muted); max-width: 72ch; }
+    .g-section h3 { font-size: 18px; font-weight: 700; }
+    .steps { margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; counter-reset: st; }
+    .steps li { list-style: none; display: flex; gap: 14px; align-items: flex-start; padding: 14px 18px; border-radius: 18px; background: #fff; font-size: 15px; line-height: 1.65; }
+    .steps li::before { counter-increment: st; content: counter(st); flex: none; width: 28px; height: 28px; border-radius: 999px; background: var(--ink); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; margin-top: 1px; }
+    .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+
+    /* A frozen sample of the real screen */
+    .demo { position: relative; padding: 22px; border-radius: 28px; background: var(--ground); border: 1.5px dashed var(--line-strong); }
+    .demo-label { position: absolute; top: -12px; left: 20px; padding: 2px 10px; border-radius: 999px; background: var(--ground); font-size: 12px; font-weight: 700; color: var(--muted-2); }
+    .demo [inert], .demo .card, .demo .kpis, .demo .chip-row, .demo .view-switch { pointer-events: none; }
+    .demo .card { max-width: 440px; }
+    .callout { position: absolute; z-index: 2; width: 26px; height: 26px; border-radius: 999px; background: var(--violet); color: #fff; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 0 0 3px #fff; }
+    .legend-list { margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+    .legend-list li { list-style: none; display: flex; gap: 12px; align-items: flex-start; font-size: 15px; line-height: 1.6; }
+    .legend-list .callout { position: static; flex: none; box-shadow: none; margin-top: 1px; }
+
+    .rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+    .rule { padding: 20px; border-radius: 24px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.6; }
+    .rule strong { font-size: 17px; }
+    .rule .big { font-size: 40px; font-weight: 700; line-height: 1; }
+
+    .g-table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 22px; overflow: hidden; font-size: 15px; }
+    .g-table th, .g-table td { padding: 13px 18px; text-align: left; border-bottom: 1px solid #EFEDE7; vertical-align: top; line-height: 1.55; }
+    .g-table thead th { background: var(--soft); font-size: 13px; color: var(--muted-2); }
+    .g-table tr:last-child td, .g-table tr:last-child th { border-bottom: 0; }
+    .tw { overflow-x: auto; border-radius: 22px; }
+    .ok { color: #2B8A3E; font-weight: 700; }
+    .no { color: #B42318; font-weight: 700; }
+
+    .faq details { background: #fff; border-radius: 18px; padding: 0 20px; }
+    .faq details + details { margin-top: 10px; }
+    .faq summary { min-height: 56px; display: flex; align-items: center; font-weight: 700; cursor: pointer; list-style: none; gap: 12px; }
+    .faq summary::-webkit-details-marker { display: none; }
+    .faq summary::after { content: "+"; margin-left: auto; font-size: 22px; font-weight: 500; }
+    .faq details[open] summary::after { content: "–"; }
+    .faq details p { padding: 0 0 18px; font-size: 15px; line-height: 1.7; color: var(--muted); }
+    kbd { font-family: var(--mono); font-size: 13px; padding: 1px 7px; border-radius: 6px; background: #fff; border: 1px solid var(--line-strong); }
+
+    @media (max-width: 1020px) {
+      .guide-body { grid-template-columns: minmax(0, 1fr); }
+      .toc { position: static; flex-direction: row; overflow-x: auto; max-height: none; padding: 8px; border-radius: 999px; }
+      .toc strong { display: none; }
+      .toc a { white-space: nowrap; flex: none; }
+      .two { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 760px) {
+      .guide-hero { grid-template-columns: minmax(0, 1fr); }
+      .hero-shapes { display: none; }
+      .flow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    }
+    @media (max-width: 460px) { .flow { grid-template-columns: minmax(0, 1fr); } .demo { padding: 16px; } }
+    /* Shown until the page knows an Admin is signed in. */
+    body.checking main.page { visibility: hidden; }
+    .gate[hidden] { display: none; }
+    .gate { max-width: 520px; margin: 12vh auto; padding: 36px; border-radius: 32px; background: #fff; display: flex; flex-direction: column; gap: 14px; text-align: center; align-items: center; }
+  </style>
+</head>
+<body class="checking">
+  <header class="topbar">
+    <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+      <a href="index.html#/admin" class="logo" data-app><div class="logo-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></div><span>Candidate Pool</span></a>
+      <span class="unit-badge">คู่มือผู้ดูแลระบบ</span>
+    </div>
+    <a class="btn btn-sm btn-dark" href="index.html#/admin" data-app>กลับหน้า Admin
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+  </header>
+
+  <div class="gate" id="gate" hidden>
+    <h1 style="font-size:26px">กรุณาเข้าสู่ระบบผู้ดูแลระบบก่อน</h1>
+    <p class="muted" style="line-height:1.7">คู่มือนี้สำหรับผู้ดูแลระบบ (Admin) เปิดได้หลังเข้าสู่ระบบ Admin แล้ว หากเป็นบัญชีแผนก ดู <a href="guide.html">คู่มือสำหรับแผนก</a></p>
+    <a class="btn btn-dark" href="index.html#/login" data-login>ไปหน้าเข้าสู่ระบบ</a>
+  </div>
+
+  <main class="page">
+    <section class="guide-hero" aria-labelledby="hero-title">
+      <div>
+        <h1 id="hero-title">คู่มือผู้ดูแลระบบ<br>(Admin)</h1>
+        <p>สำหรับผู้ดูแลระบบ Candidate Pool: เพิ่มและคัดกรองผู้สมัคร ส่งเข้า Pool ของแผนก ยืนยันนัดสัมภาษณ์ ดูการใช้งาน จัดการแบบทดสอบ และจัดการบัญชีผู้ใช้ ส่วนการใช้งานของบัญชีแผนก ดู <a href="guide.html" style="color:#C8F169">คู่มือสำหรับแผนก</a></p>
+      </div>
+      <div class="hero-shapes" aria-hidden="true">
+        <span style="right:120px;top:0;width:120px;height:120px;border-radius:999px;background:var(--lime)"></span>
+        <span style="right:0;top:10px;width:110px;height:110px;border-radius:110px 110px 0 0;background:var(--violet)"></span>
+        <span style="right:120px;top:130px;width:110px;height:100px;border-radius:0 0 0 110px;background:var(--orange)"></span>
+        <span style="right:6px;top:130px;width:100px;height:100px;border-radius:999px;background:#fff"></span>
+      </div>
+    </section>
+
+    <section aria-labelledby="flow-title" style="display:flex;flex-direction:column;gap:14px">
+      <h2 id="flow-title" style="font-size:22px">งานหลักของผู้ดูแลระบบใน 4 ขั้น</h2>
+      <ol class="flow">
+        <li><strong>เพิ่มผู้สมัคร</strong>กรอกเอง เพิ่มจาก Resume หรือนำเข้าจาก Excel พร้อมให้คะแนน 7 มิติ</li>
+        <li><strong>เปิดให้แผนกเลือก</strong>ผู้สมัครอยู่ใน Candidate Pool หรือส่งเข้า Pool ของแผนกโดยตรง</li>
+        <li><strong>ยืนยันนัดสัมภาษณ์</strong>ดูคำขอนัดจากแผนก แล้วยืนยันพร้อมลิงก์หรือสถานที่</li>
+        <li><strong>บันทึกผล</strong>กำหนด Executive Decision เช่น ผ่าน สำรอง ไม่ผ่าน</li>
+      </ol>
+    </section>
+
+    <div class="guide-body">
+      <nav class="toc" aria-label="สารบัญ">
+        <strong>สารบัญ</strong>
+        <a href="#login"><span class="n">01</span>เข้าสู่ระบบ</a>
+        <a href="#overview"><span class="n">02</span>ภาพรวม</a>
+        <a href="#add"><span class="n">03</span>เพิ่มผู้สมัคร</a>
+        <a href="#pool"><span class="n">04</span>ส่งเข้า Pool / ย้าย</a>
+        <a href="#decision"><span class="n">05</span>Executive Decision</a>
+        <a href="#score"><span class="n">06</span>คะแนนและเงินเดือน</a>
+        <a href="#interview"><span class="n">07</span>นัดสัมภาษณ์</a>
+        <a href="#usage"><span class="n">08</span>การใช้งานระบบ</a>
+        <a href="#tests"><span class="n">09</span>แบบทดสอบ</a>
+        <a href="#users"><span class="n">10</span>ผู้ใช้และสิทธิ์</a>
+        <a href="#faq"><span class="n">11</span>คำถามที่พบบ่อย</a>
+      </nav>
+
+      <div>
+        <!-- 01 -->
+        <section class="g-section" id="login" aria-labelledby="h-login">
+          <span class="g-kicker">01</span>
+          <h2 id="h-login">เข้าสู่ระบบผู้ดูแลระบบ</h2>
+          <div class="two">
+            <ol class="steps">
+              <li><span>เปิดเว็บ Candidate Pool แล้วกดลิงก์ <strong>สำหรับผู้ดูแลระบบ (Admin)</strong> ใต้ปุ่มเข้าสู่ระบบ</span></li>
+              <li><span>พิมพ์ <strong>Username</strong> ของผู้ดูแลระบบ (<code>admin-hr</code>) และ <strong>Password</strong></span></li>
+              <li><span>กด "เข้าสู่ระบบ" ระบบพาไปหน้า Admin ครั้งถัดไปเบราว์เซอร์จะเปิดฟอร์มผู้ดูแลระบบให้เอง</span></li>
+            </ol>
+            <div class="demo" inert>
+              <span class="demo-label">ตัวอย่างหน้าเข้าสู่ระบบผู้ดูแลระบบ</span>
+              <div class="panel" style="gap:14px">
+                <div class="field"><label>Username</label><input class="input" value="admin-hr"></div>
+                <div class="field"><label>Password</label><input class="input" type="password" value="password"></div>
+                <span class="btn btn-dark btn-block">เข้าสู่ระบบ</span>
+                <span class="muted" style="text-align:center;font-size:14px;text-decoration:underline">← กลับไปเข้าสู่ระบบแผนก</span>
+              </div>
+            </div>
+          </div>
+          <div class="info-box"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v5h1"/></svg><p>ฟอร์มนี้รับเฉพาะบัญชีผู้ดูแลระบบ ถ้าพิมพ์ชื่อบัญชีแผนก ระบบจะแจ้งให้เข้าสู่ระบบด้วยการเลือกฝ่ายและแผนก ห้ามส่งรหัสผ่านทางแชตหรืออีเมล</p></div>
+        </section>
+
+        <!-- 02 -->
+        <section class="g-section" id="overview" aria-labelledby="h-overview">
+          <span class="g-kicker">02</span>
+          <h2 id="h-overview">ภาพรวมและเมนู</h2>
+          <p class="g-lead">เมนูด้านซ้ายของหน้า Admin มี 6 หน้า ด้านบนมีกระดิ่งแจ้งเตือน และปุ่มออกจากระบบ กดโลโก้มุมซ้ายบนเพื่อกลับหน้าภาพรวมและโหลดข้อมูลล่าสุด</p>
+          <div class="tw"><table class="g-table">
+            <thead><tr><th scope="col">หน้า</th><th scope="col">ใช้ทำอะไร</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">ภาพรวม</th><td>ตัวเลขสรุปผู้สมัครทุก Pool และรายการคำขอนัดสัมภาษณ์ที่รอยืนยัน (ตัวเลขบนเมนูคือจำนวนคำขอที่รอ)</td></tr>
+              <tr><th scope="row">ผู้สมัครทั้งหมด</th><td>ผู้สมัครทุกคนทุก Pool เพิ่ม แก้ไข ส่งเข้า Pool ย้าย ดึงกลับ ตั้งสถานะ นำเข้า / ส่งออก Excel</td></tr>
+              <tr><th scope="row">ปฏิทินสัมภาษณ์</th><td>นัดของทุกแผนกเป็นรายเดือน กดที่นัดเพื่อดูรายละเอียดหรือยืนยัน</td></tr>
+              <tr><th scope="row">การใช้งาน</th><td>แต่ละบัญชีเข้ามาใช้กี่ครั้งและทำอะไรบ้าง</td></tr>
+              <tr><th scope="row">แบบทดสอบ</th><td>แชร์ลิงก์ / QR Code ของแบบทดสอบ และดูสรุปผล</td></tr>
+              <tr><th scope="row">ผู้ใช้และสิทธิ์</th><td>ฝ่าย แผนก บัญชีเข้าสู่ระบบ รหัสผ่าน และตารางสิทธิ์</td></tr>
+            </tbody>
+          </table></div>
+        </section>
+
+        <!-- 03 -->
+        <section class="g-section" id="add" aria-labelledby="h-add">
+          <span class="g-kicker">03</span>
+          <h2 id="h-add">เพิ่มและแก้ไขผู้สมัคร</h2>
+          <p class="g-lead">ทำได้ที่หน้า <strong>ผู้สมัครทั้งหมด</strong> ผู้สมัครใหม่จะได้ Candidate ID ถัดไปให้อัตโนมัติ (แก้ได้)</p>
+          <div class="tw"><table class="g-table">
+            <thead><tr><th scope="col">วิธี</th><th scope="col">ขั้นตอน</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">เพิ่มผู้สมัคร</th><td>กรอกข้อมูลเอง: ชื่อ ตำแหน่ง ประสบการณ์ การศึกษา เงินเดือน อีเมล เบอร์โทร ลิงก์ Resume / CV ความเห็นจาก Recruit และคะแนน 7 มิติ</td></tr>
+              <tr><th scope="row">นำเข้า Resume</th><td>กดปุ่ม <strong>นำเข้า Resume</strong> ให้ Claude อ่าน Resume ตามคำแนะนำบนหน้าจอ แล้ววางผลลัพธ์ ระบบเติมแบบฟอร์มให้ ตรวจทานก่อนกดบันทึก</td></tr>
+              <tr><th scope="row">นำเข้าจาก Excel</th><td>เมนู <strong>เครื่องมือ</strong> → <strong>ดาวน์โหลด Template นำเข้า</strong> กรอกข้อมูล แล้วเลือก <strong>นำเข้าจาก Excel</strong> ระบบแสดงรายการให้ตรวจก่อนกด "นำเข้า"</td></tr>
+              <tr><th scope="row">ส่งออก Excel</th><td>เมนู <strong>เครื่องมือ</strong> → <strong>ส่งออก Excel</strong> ได้ผู้สมัครทั้งหมด หรือเลือกบางคนแล้วใช้ ส่งออก Excel ในเมนู <strong>จัดการอื่นๆ</strong></td></tr>
+              <tr><th scope="row">แก้ไข / ลบ</th><td>เปิดโปรไฟล์ แล้วกด <strong>แก้ไขข้อมูล</strong> หรือ <strong>ลบผู้สมัคร</strong> (ลบแล้วกู้คืนไม่ได้)</td></tr>
+              <tr><th scope="row">Pre-interview</th><td>เมื่อสัมภาษณ์เบื้องต้นแล้ว ติ๊กเลือกผู้สมัคร แล้วเลือก <strong>จัดการอื่นๆ</strong> → <strong>ทำเครื่องหมาย Pre-interview แล้ว</strong> การ์ดจะมีป้าย <span class="pre-tag yes">Pre-interviewed</span></td></tr>
+            </tbody>
+          </table></div>
+          <div class="info-box"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v5h1"/></svg><p>อีเมลและเบอร์โทรศัพท์เห็นเฉพาะผู้ดูแลระบบ (มีป้าย "เห็นเฉพาะ Admin") บัญชีแผนกไม่ได้รับข้อมูลนี้เลย</p></div>
+        </section>
+
+        <!-- 04 -->
+        <section class="g-section" id="pool" aria-labelledby="h-pool">
+          <span class="g-kicker">04</span>
+          <h2 id="h-pool">ส่งเข้า Pool ดึงกลับ และย้ายแผนก</h2>
+          <ul class="legend-list">
+            <li>• ผู้สมัครใหม่อยู่ใน <strong>Candidate Pool</strong> ทุกแผนกเห็นและเลือกได้ แผนกที่เลือกเองมีเวลาพิจารณา 72 ชั่วโมง</li>
+            <li>• ผู้ดูแลระบบ <strong>ส่งเข้า Pool ของแผนก</strong> ได้โดยตรง กรณีนี้ไม่มีการนับ 72 ชั่วโมง และการ์ดของแผนกจะแสดงว่า "ส่งเข้า Pool นี้ให้คุณ"</li>
+            <li>• <strong>ย้าย</strong> ผู้สมัครไปแผนกอื่น หรือ <strong>ดึงกลับ Candidate Pool</strong> ได้ทุกรายการ</li>
+            <li>• <strong>เลือกหลายคน:</strong> ติ๊กช่องหน้าผู้สมัคร (หรือเลือกทั้งหมดที่แสดง) แล้วใช้แถบด้านบน: <strong>ส่งเข้า Pool…</strong> (รวมดึงกลับ Candidate Pool) และเมนู <strong>จัดการอื่นๆ</strong> สำหรับเปรียบเทียบ (2–4 คน) Pre-interview เงินเดือน ส่งออก Excel และลบผู้สมัครที่เลือก</li>
+          </ul>
+        </section>
+
+        <!-- 05 -->
+        <section class="g-section" id="decision" aria-labelledby="h-decision">
+          <span class="g-kicker">05</span>
+          <h2 id="h-decision">Executive Decision</h2>
+          <p class="g-lead">ผู้ดูแลระบบตั้งสถานะได้ทุกสถานะ ส่วนแผนกเปลี่ยนสถานะได้แค่จากการขอนัดหรือส่งคืน</p>
+          <div class="tw"><table class="g-table">
+            <thead><tr><th scope="col">สถานะ</th><th scope="col">ใช้เมื่อ</th></tr></thead>
+            <tbody>
+              <tr><th scope="row"><span class="pill" style="background:#FFF1C2;color:#5C4300">รอพิจารณา</span></th><td>ยังไม่มีการตัดสินใจ</td></tr>
+              <tr><th scope="row"><span class="pill" style="background:#E8FBC4;color:#2E4A00">เรียกสัมภาษณ์</span></th><td>แผนกส่งคำขอนัดแล้ว รอยืนยัน</td></tr>
+              <tr><th scope="row"><span class="pill" style="background:#5B3DF5;color:#fff">นัดสัมภาษณ์แล้ว</span></th><td>ตั้งได้เมื่อยืนยันนัดแล้วเท่านั้น</td></tr>
+              <tr><th scope="row"><span class="pill" style="background:#CDEFDC;color:#0B4A2C">ผ่านการพิจารณา</span> <span class="pill" style="background:#DCE8FF;color:#1D3A7A">สำรอง</span> <span class="pill" style="background:#ECEBE7;color:#3D3C38">ไม่ผ่านการพิจารณา</span></th><td>ผลหลังสัมภาษณ์</td></tr>
+              <tr><th scope="row"><span class="pill" style="background:#FFE3EE;color:#6B1238">อื่นๆ</span></th><td>พิมพ์สถานะเอง ข้อความจะแสดงแทนคำว่า "อื่นๆ"</td></tr>
+            </tbody>
+          </table></div>
+        </section>
+
+        <!-- 06 -->
+        <section class="g-section" id="score" aria-labelledby="h-score">
+          <span class="g-kicker">06</span>
+          <h2 id="h-score">คะแนน 7 มิติ และการเปิดให้เห็นเงินเดือน</h2>
+          <div class="two">
+            <div class="panel">
+              <h3>คะแนน 7 มิติ</h3>
+              <p class="muted" style="line-height:1.7">ให้คะแนนแต่ละมิติเต็ม 5 ในแบบฟอร์มผู้สมัคร ระบบคิด Candidate Score = ผลรวม ÷ (5 × จำนวนมิติที่มีคะแนน) มิติที่เว้นว่างจะไม่ถูกนับ คะแนนนี้แผนกเห็นบนการ์ดและในการเปรียบเทียบ</p>
+            </div>
+            <div class="panel">
+              <h3>เงินเดือน</h3>
+              <p class="muted" style="line-height:1.7">ผู้ดูแลระบบเห็นเงินเดือนเสมอ แผนกไม่เห็นเป็นค่าเริ่มต้น ติ๊กเลือกผู้สมัคร แล้วใช้เมนู <strong>จัดการอื่นๆ</strong> → <strong>ให้แผนกเห็นเงินเดือน</strong> หรือ <strong>ซ่อนเงินเดือน</strong></p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 07 -->
+        <section class="g-section" id="interview" aria-labelledby="h-interview">
+          <span class="g-kicker">07</span>
+          <h2 id="h-interview">ยืนยันนัดสัมภาษณ์และปฏิทิน</h2>
+          <ol class="steps">
+            <li><span>ดูคำขอนัดที่หน้า <strong>ภาพรวม</strong> (คำขอนัดรอยืนยัน) หรือในปฏิทิน (สีส้ม = รอยืนยัน)</span></li>
+            <li><span>ติดต่อผู้สมัครและผู้สัมภาษณ์ แล้วเปิดคำขอ ตรวจหรือแก้วัน เวลา รูปแบบ ผู้สัมภาษณ์</span></li>
+            <li><span>นัดแบบ Online ให้ใส่ <strong>ลิงก์เข้าสัมภาษณ์</strong> แบบ Onsite ระบุสถานที่ เพิ่มข้อความถึงแผนกได้</span></li>
+            <li><span>กด <strong>ยืนยันนัด</strong> แผนกได้รับการแจ้งเตือนพร้อมรายละเอียด และสถานะเปลี่ยนเป็น "นัดสัมภาษณ์แล้ว"</span></li>
+          </ol>
+          <p class="g-lead">ผู้ดูแลระบบจัดนัดให้ผู้สมัครได้เองด้วยปุ่ม <strong>นัดสัมภาษณ์</strong> และแก้นัดที่ยืนยันแล้วได้ หากแผนกขอเปลี่ยนนัด คำขอใหม่จะกลับมารอยืนยันอีกครั้ง</p>
+        </section>
+
+        <!-- 08 -->
+        <section class="g-section" id="usage" aria-labelledby="h-usage">
+          <span class="g-kicker">08</span>
+          <h2 id="h-usage">การใช้งานระบบ</h2>
+          <ul class="legend-list">
+            <li>• เลือกช่วงเวลา 7 / 30 / 90 วัน และดู <strong>รวมทุกบัญชี</strong> หรือ <strong>แยกตามบัญชี</strong></li>
+            <li>• ตัวเลขสรุป: จำนวนครั้งที่เข้าใช้งาน เลือกผู้สมัครเข้า Pool นัดสัมภาษณ์ และการเปรียบเทียบ</li>
+            <li>• ตารางรายบัญชีบอกว่าบัญชีไหนไม่มีการใช้งานในช่วงที่เลือก</li>
+            <li>• <strong>ดาวน์โหลด CSV</strong> เพื่อนำไปวิเคราะห์ต่อ</li>
+          </ul>
+        </section>
+
+        <!-- 09 -->
+        <section class="g-section" id="tests" aria-labelledby="h-tests">
+          <span class="g-kicker">09</span>
+          <h2 id="h-tests">แบบทดสอบ</h2>
+          <p class="g-lead">ผู้ทำแบบทดสอบไม่ต้องเข้าสู่ระบบ ผลทั้งหมดดูได้เฉพาะในหน้า Admin</p>
+          <div class="tw"><table class="g-table">
+            <thead><tr><th scope="col">งาน</th><th scope="col">วิธีทำ</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">แชร์แบบทดสอบ</th><td>กด <strong>แชร์แบบทดสอบ</strong> แล้วเลือก <strong>คัดลอกลิงก์</strong> หรือ <strong>QR Code</strong> (ดาวน์โหลดรูป PNG หรือพิมพ์ติดประกาศได้)</td></tr>
+              <tr><th scope="row">เปิด / ปิดรับคำตอบ</th><td>ปุ่ม <strong>ปิดรับคำตอบ</strong> / <strong>เปิดรับคำตอบ</strong> บนการ์ดแบบทดสอบ</td></tr>
+              <tr><th scope="row">ดูสรุปผล</th><td>ตัวเลขสรุป จำนวนคนในแต่ละระดับ คะแนนเฉลี่ยรายด้าน แยกตามฝ่าย / แผนก (เรียงจากคะแนนมากไปน้อย กดชื่อเพื่อกรอง) และคะแนนเฉลี่ยรายข้อ</td></tr>
+              <tr><th scope="row">ดูผลรายคน</th><td>กดชื่อหรือ <strong>ดูผล</strong> ในตารางรายชื่อ</td></tr>
+              <tr><th scope="row">เปรียบเทียบ / ลบหลายคน</th><td>ติ๊กวงกลมหน้าชื่อ (หรือเลือกทั้งหมด) แล้วกด <strong>เปรียบเทียบ</strong> (2–4 คน) หรือ <strong>ลบที่เลือก</strong> (ลบแล้วกู้คืนไม่ได้)</td></tr>
+              <tr><th scope="row">ดาวน์โหลด CSV</th><td>ได้คำตอบทุกข้อและคะแนนรายด้านตามตัวกรองที่เลือก</td></tr>
+            </tbody>
+          </table></div>
+        </section>
+
+        <!-- 10 -->
+        <section class="g-section" id="users" aria-labelledby="h-users">
+          <span class="g-kicker">10</span>
+          <h2 id="h-users">ผู้ใช้และสิทธิ์</h2>
+          <p class="g-lead">แต่ละแผนกคือ 1 บัญชีเข้าสู่ระบบ และ 1 Pool ผู้สมัคร</p>
+          <ol class="steps">
+            <li><span>กด <strong>เพิ่มฝ่าย</strong> หากยังไม่มีฝ่ายที่ต้องการ (ฝ่ายจะแสดงในหน้าเข้าสู่ระบบเมื่อมีแผนกแรกแล้ว)</span></li>
+            <li><span>กด <strong>เพิ่มแผนก</strong> ในฝ่ายนั้น ใส่รหัสแผนก (เช่น HRS) และตั้งรหัสผ่านอย่างน้อย 8 ตัวอักษร ระบบสร้างบัญชีเข้าสู่ระบบให้ทันที</span></li>
+            <li><span>แจ้งรหัสผ่านให้แผนกแบบตัวต่อตัว ไม่ส่งทางแชตหรืออีเมล</span></li>
+          </ol>
+          <ul class="legend-list">
+            <li>• <strong>ตั้งรหัสผ่านใหม่</strong> เมื่อแผนกลืมรหัสผ่าน</li>
+            <li>• <strong>ปิดใช้งาน</strong> / เปิดใช้งานบัญชี โดยไม่ต้องลบแผนก</li>
+            <li>• <strong>แก้ไขแผนก</strong> / <strong>แก้ไขชื่อฝ่าย</strong> และ <strong>ลบแผนก</strong> (ผู้สมัครใน Pool ของแผนกนั้นจะกลับ Candidate Pool และนัดที่ค้างอยู่จะถูกล้าง)</li>
+            <li>• ตารางสิทธิ์ท้ายหน้าเทียบสิ่งที่ Admin และบัญชีแผนกทำได้</li>
+          </ul>
+        </section>
+
+        <!-- 11 -->
+        <section class="g-section faq" id="faq" aria-labelledby="h-faq">
+          <span class="g-kicker">11</span>
+          <h2 id="h-faq">คำถามที่พบบ่อย</h2>
+          <div>
+            <details><summary>แผนกแจ้งว่าเข้าสู่ระบบไม่ได้</summary><p>ตรวจที่หน้า ผู้ใช้และสิทธิ์ ว่าบัญชียังเปิดใช้งานอยู่ แล้วกด ตั้งรหัสผ่านใหม่ และแจ้งรหัสใหม่ให้แผนกแบบตัวต่อตัว</p></details>
+            <details><summary>ลืมรหัสผ่านผู้ดูแลระบบ</summary><p>ผู้ดูแลระบบเปลี่ยนรหัสผ่านของตัวเองได้จาก Supabase (Authentication → Users) โดยผู้มีสิทธิ์เข้า Supabase ของโครงการ</p></details>
+            <details><summary>แผนกไม่เห็นผู้สมัครที่เพิ่งเพิ่ม</summary><p>ผู้สมัครต้องอยู่ใน Candidate Pool หรือใน Pool ของแผนกนั้น ให้แผนกกดรีเฟรช หรือ <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd></p></details>
+            <details><summary>ต้องการให้ HRS ใช้งานแบบแผนก</summary><p>เพิ่มแผนก "HRS" ในฝ่ายที่ต้องการที่หน้า ผู้ใช้และสิทธิ์ พร้อมตั้งรหัสผ่าน บัญชีนี้แยกจากบัญชีผู้ดูแลระบบ (admin-hr)</p></details>
+            <details><summary>หน้าเว็บไม่อัปเดต</summary><p>กด <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd> (Mac: <kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd>) เบราว์เซอร์อาจเก็บไฟล์เก่าไว้ประมาณ 10 นาทีหลังระบบอัปเดต</p></details>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    // Hide the guide from anyone not signed in as Admin. The page itself is a public file on
+    // GitHub Pages, so this only keeps it out of the way; it holds no passwords or data.
+    import { store } from './js/data/store.js';
+    const show = (ok) => {
+      document.body.classList.remove('checking');
+      if (!ok) {
+        document.querySelector('main.page').remove();
+        document.getElementById('gate').hidden = false;
+        document.querySelectorAll('.topbar [data-app]').forEach((a) => { a.href = 'index.html#/login'; });
+        const top = document.querySelector('.topbar a.btn'); if (top) top.firstChild.textContent = 'เข้าสู่ระบบ ';
+      }
+    };
+    try { const s = await store.getSession(); show(!!s && s.role === 'admin'); } catch (e) { show(false); }
+
+    if (location.protocol === 'file:') {
+      document.querySelectorAll('[data-app]').forEach((a) => { a.href = 'https://nuvela-labs.github.io/Candidate-Pool/#/admin'; });
+    }
+    const links = [...document.querySelectorAll('.toc a')];
+    const byId = new Map(links.map((a) => [a.getAttribute('href').slice(1), a]));
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (!e.isIntersecting) return;
+        links.forEach((a) => a.removeAttribute('aria-current'));
+        const a = byId.get(e.target.id);
+        if (a) a.setAttribute('aria-current', 'true');
+      });
+    }, { rootMargin: '-20% 0px -70% 0px' });
+    document.querySelectorAll('.g-section').forEach((s) => io.observe(s));
+  </script>
+</body>
+</html>
