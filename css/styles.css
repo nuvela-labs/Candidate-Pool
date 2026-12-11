@@ -557,13 +557,10 @@ tbody th { color: var(--ink); border-top: 1px solid #EFEDE7; }
 .mascot-yarn { position: absolute; left: 0; bottom: calc(var(--msize) / 16); width: calc(var(--msize) * 0.4); height: calc(var(--msize) * 0.4); transform: translateX(var(--yx, 0)) rotate(var(--yspin, 0deg)); transition: transform var(--ydur, 0ms) cubic-bezier(.2,.7,.3,1), opacity 250ms; opacity: 0; pointer-events: none; }
 .mascot-yarn svg { display: block; width: 100%; height: 100%; }
 .mascot.yarning .mascot-yarn { opacity: 1; }
-/* Claw marks and paw prints left "on the screen"; they fade by themselves and never take clicks. */
+/* Paw prints left "on the screen"; they fade by themselves and never take clicks. */
 .mascot-marks { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 3; pointer-events: none; }
 .mascot-mark { position: absolute; pointer-events: none; transform: translate(-50%, -50%) rotate(var(--rot, 0deg)); animation: mascot-mark-fade 6s ease-in forwards; }
-.mascot-mark .claw { width: 20px; height: 25px; display: block; overflow: visible; }
-.mascot-mark .claw path { fill: rgba(17,17,17,.62); transform-box: fill-box; transform-origin: top; scale: 1 0; animation: mascot-claw 200ms ease-out forwards; animation-delay: var(--d); filter: drop-shadow(.8px .5px 0 rgba(255,255,255,.95)); }
 .mascot-mark .print { width: 12px; height: 12px; display: block; fill: rgba(17,17,17,.34); animation: mascot-press 220ms ease-out; }
-@keyframes mascot-claw { to { scale: 1 1; } }
 @keyframes mascot-press { from { scale: 1.5; opacity: 0; } to { scale: 1; opacity: 1; } }
 @keyframes mascot-mark-fade { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
 /* Asleep after a minute without clicks: "zzZ" drifts up from the cat's head. */
