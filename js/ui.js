@@ -3,6 +3,7 @@ import { CONFIG } from './config.js';
 
 export const POOL = 'HR';
 export const HRS = CONFIG.hrsName;
+export const ADMIN = CONFIG.adminName;
 // Filled from the database at start-up (setOrg); every module shares these same arrays.
 export const DIVISIONS = [];
 export const UNITS = [];

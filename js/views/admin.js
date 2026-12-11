@@ -1,7 +1,7 @@
 // HRS back office: overview + interview requests, full candidate pool control,
 // interview calendar, users & permissions.
 import {
-  esc, ICONS, LOGO, POOL, HRS, LOCATIONS, DECISIONS, KEEPS_INTERVIEW, OTHER, decisionLabel, DECISION_STYLE, RECOMMENDATIONS, recLabel, DIMENSIONS, dimInfo, cleanScores, MODE_LABEL,
+  esc, ICONS, LOGO, POOL, HRS, ADMIN, LOCATIONS, DECISIONS, KEEPS_INTERVIEW, OTHER, decisionLabel, DECISION_STYLE, RECOMMENDATIONS, recLabel, DIMENSIONS, dimInfo, cleanScores, MODE_LABEL,
   INTERVIEW_STATUS, locStyle, locLabel, unitFullLabel, pct, fmtDateTime, toast, openModal,
   confirmDialog, errorMessage, isNew, NEW_BADGE, holdLeft, DIVISIONS, setOrg, isWebUrl, goHome, matchColor, candScore, NOTE_FROM, nextCandidateIds, preTag, scoreNote, menuHTML
 } from '../ui.js';
@@ -27,7 +27,7 @@ const TABS = [
   { key: 'users', label: 'ผู้ใช้และสิทธิ์', dot: '#8EC5FF', shape: '3px' }
 ];
 const HEAD = {
-  tests: ['แบบทดสอบ', 'ส่งลิงก์ให้พนักงานหรือผู้สมัครทำแบบทดสอบโดยไม่ต้องเข้าสู่ระบบ ผลเปิดให้เฉพาะ HRS ดูสรุปแยกตามแบบทดสอบ'],
+  tests: ['แบบทดสอบ', 'ส่งลิงก์ให้พนักงานหรือผู้สมัครทำแบบทดสอบโดยไม่ต้องเข้าสู่ระบบ ผลเปิดให้ดูสรุปแยกตามแบบทดสอบเฉพาะในหน้า Admin'],
   usage: ['การใช้งานระบบ', 'แต่ละบัญชีเข้ามาใช้งานกี่ครั้งและทำอะไรบ้าง เช่น เลือกผู้สมัครเข้า Pool นัดสัมภาษณ์ และเปรียบเทียบผู้สมัคร'],
   overview: ['ภาพรวมระบบ', 'สรุปผู้สมัครทุก Pool และคำขอนัดสัมภาษณ์ที่รอยืนยัน'],
   pool: ['ผู้สมัครทั้งหมด', `ในฐานะ ${HRS} คุณส่งผู้สมัครเข้า Pool ของทุกแผนก ดึงกลับ Candidate Pool จัดนัด และแก้ไขสถานะได้ทุกรายการ`],
@@ -362,7 +362,7 @@ export function mountAdmin(root, { store, session, signOut, onCleanup }) {
             const ls = locStyle(loc);
             return `<tr data-row>
               <td class="mono" style="font-weight:600">${esc(u.username)}</td>
-              <td><span style="display:inline-flex;align-items:center;gap:8px;font-weight:600"><span aria-hidden="true" style="width:12px;height:12px;border-radius:${ls.shape};background:${ls.color}"></span>${u.role === 'admin' ? esc(HRS) : esc(unitFullLabel(u.unit))}</span></td>
+              <td><span style="display:inline-flex;align-items:center;gap:8px;font-weight:600"><span aria-hidden="true" style="width:12px;height:12px;border-radius:${ls.shape};background:${ls.color}"></span>${u.role === 'admin' ? esc(ADMIN) : esc(unitFullLabel(u.unit))}</span></td>
               <td><label class="sr-only" for="own-${esc(u.id)}">ผู้ถือบัญชี ${esc(u.username)}</label><input id="own-${esc(u.id)}" class="input" style="min-height:40px;font-size:14px" data-owner="${esc(u.id)}" value="${esc(u.ownerName)}" placeholder="ระบุชื่อ"></td>
               <td>${u.role === 'admin' ? 'ทุก Pool + จัดการบัญชี' : 'Candidate Pool + Pool ของ ' + esc(u.unit)}</td>
               <td><button type="button" class="switch" role="switch" aria-checked="${u.active}" aria-label="เปิดใช้งานบัญชี ${esc(u.username)}" data-active="${esc(u.id)}"><span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>${u.active ? 'ใช้งานอยู่' : 'ปิดใช้งาน'}</button></td>
@@ -375,7 +375,7 @@ export function mountAdmin(root, { store, session, signOut, onCleanup }) {
     <section class="panel" aria-labelledby="perm">
       <h2 id="perm">สิทธิ์การใช้งานตามประเภทบัญชี</h2>
       <div style="overflow-x:auto"><table style="min-width:560px">
-        <thead><tr><th scope="col">การทำงาน</th><th scope="col">${esc(HRS)}</th><th scope="col">บัญชีแผนก</th></tr></thead>
+        <thead><tr><th scope="col">การทำงาน</th><th scope="col">${esc(ADMIN)}</th><th scope="col">บัญชีแผนก</th></tr></thead>
         <tbody>${PERMS.map((p) => `<tr><th scope="row" style="padding:12px 16px">${esc(p[0])}</th><td><span class="pill" style="${p[2]}">${esc(p[1])}</span></td><td><span class="pill" style="${p[4]}">${esc(p[3])}</span></td></tr>`).join('')}</tbody>
       </table></div>
     </section>
@@ -388,7 +388,7 @@ export function mountAdmin(root, { store, session, signOut, onCleanup }) {
     root.innerHTML = `
     <div class="admin">
       <aside class="sidebar">
-        <a href="#/admin" class="logo" style="padding:0 8px" data-home title="กลับหน้าหลักและรีเฟรช">${LOGO}<span>Candidate Pool<span class="logo-sub">หลังบ้าน ${esc(HRS)}</span></span></a>
+        <a href="#/admin" class="logo" style="padding:0 8px" data-home title="กลับหน้าหลักและรีเฟรช">${LOGO}<span>Candidate Pool<span class="logo-sub">${esc(ADMIN)}</span></span></a>
         <nav aria-label="เมนูหลังบ้าน">
           ${TABS.map((t) => `<button type="button" data-tab="${t.key}" ${st.tab === t.key ? 'aria-current="page"' : ''}><span aria-hidden="true" style="width:12px;height:12px;border-radius:${t.shape};background:${t.dot}"></span>${t.label}${t.key === 'overview' && reqCount ? `<span class="bell-count" style="position:static;margin-left:auto">${reqCount}</span>` : ''}</button>`).join('')}
         </nav>
@@ -812,7 +812,7 @@ export function mountAdmin(root, { store, session, signOut, onCleanup }) {
     if ((el = t('[data-usage-mode]'))) { st.usage.mode = el.dataset.usageMode; return render(); }
     if ((el = t('[data-usage-csv]'))) {
       const u = st.usage;
-      return downloadUsageCsv(u.acct ? u.events.filter((e) => (e.role === 'admin' ? HRS : e.unit) === u.acct) : u.events, u.days);
+      return downloadUsageCsv(u.acct ? u.events.filter((e) => (e.role === 'admin' ? ADMIN : e.unit) === u.acct) : u.events, u.days);
     }
     if ((el = t('[data-refresh]'))) { if (st.tab === 'usage') loadUsage(); if (st.tab === 'tests') loadTests(); return reload({ animate: true }); }
     if ((el = t('[data-test-open]'))) { Object.assign(st.tests, { open: el.dataset.testOpen, who: 'all', unit: '', q: '', rows: [], sel: new Set() }); st.animate = true; window.scrollTo(0, 0); return loadResponses(); }

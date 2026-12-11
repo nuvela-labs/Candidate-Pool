@@ -1,7 +1,7 @@
 // Supabase store: real sign-in and shared data.
 // Permissions are enforced server-side by row-level security and the functions
 // in supabase/*.sql; the checks here only give friendlier messages.
-import { CONFIG, accountEmail } from '../config.js';
+import { CONFIG, accountEmail, usernameEmail, validUsername } from '../config.js';
 import { validateInterview, validateUnitCode, decisionNote } from './rules.js';
 import { loadLib } from '../cdn.js';
 import { candScore, KEEPS_INTERVIEW } from '../ui.js';
@@ -114,7 +114,7 @@ async function loadProfile() {
 }
 
 // Accounts are shown by name (hrs, pjt-pd-1 …), never by their internal email.
-const accountName = (p) => (p.role === 'admin' ? CONFIG.hrsName.toLowerCase() : String(p.unit).toLowerCase());
+const accountName = (p) => (p.role === 'admin' ? CONFIG.adminName : String(p.unit).toLowerCase());
 const isAdmin = () => profile && profile.role === 'admin';
 
 export const supabaseStore = {
@@ -182,20 +182,26 @@ export const supabaseStore = {
     return { userId: p.id, username: accountName(p), role: p.role, unit: p.unit };
   },
 
-  async signIn({ role, unit, password }) {
-    if (role !== 'admin' && !unit) throw new Error('กรุณาเลือกแผนก');
-    const email = accountEmail(role, unit);
+  // Units: role 'pjt' + unit. Admin: role 'admin' + the typed username (e.g. admin-hr).
+  async signIn({ role, unit, username, password }) {
+    if (role === 'admin') {
+      if (!String(username || '').trim()) throw new Error('กรุณาใส่ Username');
+      if (!validUsername(username)) throw new Error('Username หรือรหัสผ่านไม่ถูกต้อง');
+    } else if (!unit) throw new Error('กรุณาเลือกแผนก');
+    const email = role === 'admin' ? usernameEmail(username) : accountEmail(role, unit);
     if (!password) throw new Error('กรุณาใส่รหัสผ่าน');
     let c;
     try { c = await sb(); } catch (e) { throw new Error(OFFLINE); }
     forget();
     let error;
     try { ({ error } = await c.auth.signInWithPassword({ email, password })); } catch (e) { throw new Error(OFFLINE); }
-    if (error) throw new Error(signInError(error));
+    if (error) throw new Error(role === 'admin' && signInError(error) === 'รหัสผ่านไม่ถูกต้อง' ? 'Username หรือรหัสผ่านไม่ถูกต้อง' : signInError(error));
     const p = await loadProfile();
     const fail = async (msg) => { await c.auth.signOut(); profile = null; throw new Error(msg); };
     if (!p) return fail(`บัญชีนี้ยังไม่ได้กำหนดสิทธิ์ กรุณาติดต่อ ${CONFIG.hrsName}`);
     if (!p.active) return fail(`บัญชีนี้ถูกปิดใช้งาน กรุณาติดต่อ ${CONFIG.hrsName}`);
+    // The Admin form signs in Admin accounts only; a unit account goes through the unit form.
+    if (role === 'admin' && p.role !== 'admin') return fail(`บัญชีนี้ไม่ใช่บัญชี ${CONFIG.adminName} กรุณาเข้าสู่ระบบด้วยการเลือกฝ่ายและแผนก`);
     return { userId: p.id, username: accountName(p), role: p.role, unit: p.unit };
   },
 

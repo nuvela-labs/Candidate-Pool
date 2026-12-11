@@ -728,3 +728,4 @@ tbody th { color: var(--ink); border-top: 1px solid #EFEDE7; }
 .cmp-table tbody tr:last-child th, .cmp-table tbody tr:last-child td { border-bottom: 0; font-weight: 700; }
 .cmp-best { background: #E8FBC4; color: #2E4A00; font-weight: 700; border-radius: 8px; }
 @media (max-width: 560px) { .cmp-cards { grid-template-columns: minmax(0, 1fr); } }
+.login-switch { margin: -6px 0 0; text-align: center; font-size: 14px; }

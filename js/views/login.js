@@ -1,9 +1,10 @@
-// Sign-in: choose ฝ่าย, then แผนก (or HRS), then type the password.
-import { esc, ICONS, LOGO, HRS, DIVISIONS, errorMessage } from '../ui.js';
+// Sign-in. Units: choose ฝ่าย, then แผนก, then type the password.
+// Admin (the back office): a separate form with a typed username and password.
+import { esc, ICONS, LOGO, HRS, ADMIN, DIVISIONS, errorMessage } from '../ui.js';
 import * as anim from '../anim.js';
 import { mountMascot } from '../mascot.js';
 
-const HRS_ID = 'hrs';
+const HRS_ID = 'hrs'; // older saved choice meaning "the back office"; now opens the Admin form
 const LAST_KEY = 'candidate-pool-last-login';
 
 const TILES = `
@@ -19,23 +20,59 @@ const TILES = `
 // A ฝ่าย with no แผนก yet has no account to sign in with.
 const loginDivisions = () => DIVISIONS.filter((d) => d.units.length);
 
+// The last choice on this browser: { admin: true } or { division, unit }.
 function lastChoice() {
   const list = loginDivisions();
+  const first = list.length ? { admin: false, division: list[0].id, unit: list[0].units[0] } : { admin: true, division: null, unit: null };
   try {
     const v = JSON.parse(localStorage.getItem(LAST_KEY) || 'null');
-    if (v && (v.division === HRS_ID || list.some((d) => d.id === v.division))) return v;
+    if (v && (v.admin || v.division === HRS_ID)) return { ...first, admin: true };
+    if (v && list.some((d) => d.id === v.division)) return { ...v, admin: false };
   } catch (e) { /* ignore */ }
-  return list.length ? { division: list[0].id, unit: list[0].units[0] } : { division: HRS_ID, unit: null };
+  return first;
 }
 
 export function mountLogin(root, { store, go }) {
-  const st = { ...lastChoice(), error: '', busy: false, first: true };
+  const st = { ...lastChoice(), username: '', error: '', busy: false, first: true };
 
   const division = () => DIVISIONS.find((d) => d.id === st.division);
-  const isHrs = () => st.division === HRS_ID;
-  const accountLabel = () => (isHrs() ? HRS : `${division().name} · ${st.unit}`);
+  const isAdmin = () => st.admin;
+  const accountLabel = () => (division() ? `${division().name} · ${st.unit}` : '');
+
+  const unitFields = (d) => `
+            <div class="field">
+              <label for="sel-div">ฝ่าย</label>
+              <select id="sel-div" class="input" data-division>
+                ${loginDivisions().map((x) => `<option value="${esc(x.id)}" ${x.id === st.division ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}
+              </select>
+            </div>
+            <div data-swap>
+              <div class="field">
+                <label for="sel-unit">แผนก</label>
+                <select id="sel-unit" class="input" data-unit>
+                  ${d.units.map((u) => `<option value="${esc(u)}" ${u === st.unit ? 'selected' : ''}>${esc(u)}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <input type="hidden" name="username" autocomplete="username" value="${esc(st.unit.toLowerCase())}">
+            <div class="field">
+              <label for="login-pass">รหัสผ่านของ ${esc(accountLabel())}</label>
+              <input id="login-pass" class="input" name="password" type="password" autocomplete="current-password" ${store.mode === 'demo' ? '' : 'required'}>
+            </div>`;
+
+  const adminFields = () => `
+            <div class="info-box" style="font-size:14px">${ICONS.shield}<span>สำหรับผู้ดูแลระบบ ${esc(ADMIN)}: ส่งผู้สมัครเข้า Pool ของทุกแผนก ดึงกลับ ยืนยันนัดสัมภาษณ์ และจัดการบัญชีผู้ใช้</span></div>
+            <div class="field">
+              <label for="login-user">Username</label>
+              <input id="login-user" class="input" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" value="${esc(st.username)}" required>
+            </div>
+            <div class="field">
+              <label for="login-pass">Password</label>
+              <input id="login-pass" class="input" name="password" type="password" autocomplete="current-password" ${store.mode === 'demo' ? '' : 'required'}>
+            </div>`;
 
   function render() {
+    if (!isAdmin() && !division()) st.admin = true; // no unit accounts yet: only Admin can sign in
     const d = division();
     if (d && !d.units.includes(st.unit)) st.unit = d.units[0];
     root.innerHTML = `
@@ -62,40 +99,22 @@ export function mountLogin(root, { store, go }) {
         <section class="login-card" aria-labelledby="login-title">
           <div class="mascot-slot" data-mascot></div>
           <div style="display:flex;flex-direction:column;gap:6px">
-            <h2 id="login-title" style="font-size:30px;font-weight:700">เข้าสู่ระบบ</h2>
-            <p class="muted" style="font-size:15px">เลือกฝ่ายและแผนกของคุณ แล้วใส่รหัสผ่าน</p>
+            <h2 id="login-title" style="font-size:30px;font-weight:700">${isAdmin() ? `เข้าสู่ระบบ ${esc(ADMIN)}` : 'เข้าสู่ระบบ'}</h2>
+            <p class="muted" style="font-size:15px">${isAdmin() ? 'ใส่ Username และ Password ของผู้ดูแลระบบ' : 'เลือกฝ่ายและแผนกของคุณ แล้วใส่รหัสผ่าน'}</p>
           </div>
           <form data-form style="display:flex;flex-direction:column;gap:16px" novalidate>
-            <div class="field">
-              <label for="sel-div">ฝ่าย</label>
-              <select id="sel-div" class="input" data-division>
-                ${loginDivisions().map((x) => `<option value="${esc(x.id)}" ${x.id === st.division ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}
-                <option value="${HRS_ID}" ${isHrs() ? 'selected' : ''}>${esc(HRS)}</option>
-              </select>
-            </div>
-            <div data-swap>
-            ${isHrs()
-              ? `<div class="info-box" style="font-size:14px">${ICONS.shield}<span>สำหรับทีม ${esc(HRS)}: ส่งผู้สมัครเข้า Pool ของทุกแผนก ดึงกลับ ยืนยันนัดสัมภาษณ์ และจัดการบัญชีผู้ใช้</span></div>`
-              : `<div class="field">
-                  <label for="sel-unit">แผนก</label>
-                  <select id="sel-unit" class="input" data-unit>
-                    ${d.units.map((u) => `<option value="${esc(u)}" ${u === st.unit ? 'selected' : ''}>${esc(u)}</option>`).join('')}
-                  </select>
-                </div>`}
-            </div>
-            <input type="hidden" name="username" autocomplete="username" value="${esc(isHrs() ? HRS.toLowerCase() : st.unit.toLowerCase())}">
-            <div class="field">
-              <label for="login-pass">รหัสผ่านของ ${esc(accountLabel())}</label>
-              <input id="login-pass" class="input" name="password" type="password" autocomplete="current-password" ${store.mode === 'demo' ? '' : 'required'}>
-            </div>
+            ${isAdmin() ? adminFields() : unitFields(d)}
             ${st.error ? `<div class="error-box" role="alert">${esc(st.error)}</div>` : ''}
             <button type="submit" class="btn btn-dark btn-block" style="min-height:56px;font-size:16px" ${st.busy ? 'disabled' : ''}>
               ${st.busy ? 'กำลังเข้าสู่ระบบ…' : 'เข้าสู่ระบบ'} ${ICONS.arrow}
             </button>
           </form>
+          ${isAdmin()
+            ? (loginDivisions().length ? '<p class="login-switch"><button type="button" class="link-btn" data-login-mode="unit">← กลับไปเข้าสู่ระบบแผนก</button></p>' : '')
+            : `<p class="login-switch"><button type="button" class="link-btn" data-login-mode="admin">เข้าสู่ระบบ ${esc(ADMIN)}</button></p>`}
           ${store.mode === 'demo'
-            ? '<p class="demo-banner"><strong>โหมดสาธิต:</strong> ข้อมูลเก็บในเบราว์เซอร์นี้เท่านั้น และไม่ตรวจรหัสผ่าน ห้ามใช้กับข้อมูลผู้สมัครจริง</p>'
-            : `<p class="muted" style="font-size:13px;line-height:1.6;text-align:center">${isHrs() ? `เฉพาะบัญชี ${esc(HRS)} เท่านั้น` : 'แต่ละแผนกเลือกผู้สมัครได้เฉพาะเข้า Pool ของแผนกตนเอง'}</p>`}
+            ? `<p class="demo-banner"><strong>โหมดสาธิต:</strong> ข้อมูลเก็บในเบราว์เซอร์นี้เท่านั้น และไม่ตรวจรหัสผ่าน${isAdmin() ? ' (Username ของ Admin: admin-hr)' : ''} ห้ามใช้กับข้อมูลผู้สมัครจริง</p>`
+            : `<p class="muted" style="font-size:13px;line-height:1.6;text-align:center">${isAdmin() ? `เฉพาะบัญชี ${esc(ADMIN)} เท่านั้น` : 'แต่ละแผนกเลือกผู้สมัครได้เฉพาะเข้า Pool ของแผนกตนเอง'}</p>`}
         </section>
       </main>
       <footer class="login-foot">
@@ -129,19 +148,29 @@ export function mountLogin(root, { store, go }) {
     }
   };
 
+  root.onclick = (e) => {
+    const b = e.target.closest('[data-login-mode]');
+    if (!b) return;
+    st.admin = b.dataset.loginMode === 'admin'; st.error = '';
+    render();
+    anim.switchIn(root.querySelector('[data-form]'));
+    root.querySelector(st.admin ? '#login-user' : '#sel-div').focus();
+  };
+
   root.onsubmit = async (e) => {
     e.preventDefault();
     const password = e.target.password.value;
+    const role = isAdmin() ? 'admin' : 'pjt';
+    if (role === 'admin') st.username = e.target.username.value.trim();
     anim.press(e.target.querySelector('[type=submit]'));
     st.busy = true; st.error = ''; render();
     try {
-      const role = isHrs() ? 'admin' : 'pjt';
-      await store.signIn({ role, unit: st.unit, password });
-      try { localStorage.setItem(LAST_KEY, JSON.stringify({ division: st.division, unit: st.unit })); } catch (ex) { /* ignore */ }
+      await store.signIn({ role, unit: st.unit, username: st.username, password });
+      try { localStorage.setItem(LAST_KEY, JSON.stringify(role === 'admin' ? { admin: true } : { division: st.division, unit: st.unit })); } catch (ex) { /* ignore */ }
       go(role === 'admin' ? '#/admin' : '#/pjt');
     } catch (err) {
       st.busy = false; st.error = errorMessage(err); render();
-      root.querySelector('#login-pass').focus();
+      root.querySelector(role === 'admin' && !st.username ? '#login-user' : '#login-pass').focus();
     }
   };
   render();

@@ -216,10 +216,12 @@ export const demoStore = {
 
   async getSession() { return session; },
 
-  async signIn({ role, unit }) {
-    const expected = role === 'admin' ? 'admin-hr' : String(unit).toLowerCase();
+  async signIn({ role, unit, username }) {
+    if (role === 'admin' && !String(username || '').trim()) throw new Error('กรุณาใส่ Username');
+    const expected = role === 'admin' ? String(username).trim().toLowerCase() : String(unit).toLowerCase();
     const u = db.users.find((x) => x.id === expected);
-    if (!u) throw new Error('ไม่พบบัญชีนี้');
+    if (!u) throw new Error(role === 'admin' ? 'Username หรือรหัสผ่านไม่ถูกต้อง' : 'ไม่พบบัญชีนี้');
+    if (role === 'admin' && u.role !== 'admin') throw new Error(`บัญชีนี้ไม่ใช่บัญชี ${CONFIG.adminName} กรุณาเข้าสู่ระบบด้วยการเลือกฝ่ายและแผนก`);
     if (!u.active) throw new Error(`บัญชีนี้ถูกปิดใช้งาน กรุณาติดต่อ ${HRS}`);
     session = { userId: u.id, username: u.username, role: u.role, unit: u.unit };
     try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch (e) { /* ignore */ }

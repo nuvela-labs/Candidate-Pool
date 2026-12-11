@@ -1,6 +1,6 @@
-// HRS "การใช้งาน" tab: what each account does in Candidate Pool, from the usage log
+// Admin "การใช้งาน" tab: what each account does in Candidate Pool, from the usage log
 // (store.track / supabase/014_usage_log.sql). Read-only; nothing here changes candidates.
-import { esc, HRS, UNITS, unitFullLabel, fmtDateTime } from '../ui.js';
+import { esc, ADMIN, UNITS, unitFullLabel, fmtDateTime } from '../ui.js';
 
 // Every action the log records, in the order the breakdown lists them.
 export const USAGE_ACTIONS = {
@@ -10,10 +10,10 @@ export const USAGE_ACTIONS = {
   pick: 'เลือกผู้สมัครเข้า Pool',
   return: 'คืนผู้สมัครกลับ Candidate Pool',
   interview_request: 'ขอนัดสัมภาษณ์',
-  interview_set: `ยืนยัน / แก้ไขนัดสัมภาษณ์ (${HRS})`,
+  interview_set: `ยืนยัน / แก้ไขนัดสัมภาษณ์ (${ADMIN})`,
   compare: 'เปรียบเทียบผู้สมัคร',
   decision: 'เปลี่ยน Executive Decision',
-  move: `ย้ายผู้สมัคร (${HRS})`,
+  move: `ย้ายผู้สมัคร (${ADMIN})`,
   candidate_add: 'เพิ่มผู้สมัคร',
   candidate_edit: 'แก้ไขข้อมูลผู้สมัคร',
   candidate_delete: 'ลบผู้สมัคร',
@@ -27,7 +27,7 @@ export const USAGE_PERIODS = [7, 30, 90];
 const DAY = 86400000;
 const startOfDay = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
 export const usageSince = (days) => new Date(startOfDay(Date.now()) - (days - 1) * DAY).toISOString();
-const accountOf = (e) => (e.role === 'admin' ? HRS : e.unit || '—');
+const accountOf = (e) => (e.role === 'admin' ? ADMIN : e.unit || '—');
 const isEntry = (e) => e.action === 'login' || e.action === 'visit';
 const label = (a) => USAGE_ACTIONS[a] || a;
 const dayKey = (t) => { const d = new Date(t); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
@@ -53,7 +53,7 @@ export function usageHTML(u) {
       <label class="sr-only" for="usage-acct">บัญชี</label>
       <select id="usage-acct" class="input usage-acct" data-usage-acct>
         <option value="">ทุกบัญชี</option>
-        ${[HRS, ...UNITS].map((a) => `<option value="${esc(a)}" ${u.acct === a ? 'selected' : ''}>${esc(a === HRS ? a : unitFullLabel(a))}</option>`).join('')}
+        ${[ADMIN, ...UNITS].map((a) => `<option value="${esc(a)}" ${u.acct === a ? 'selected' : ''}>${esc(a === ADMIN ? a : unitFullLabel(a))}</option>`).join('')}
       </select>
       <button type="button" class="btn btn-sm" data-usage-csv ${u.events.length ? '' : 'disabled'}>ดาวน์โหลด CSV</button>
     </div>`;
@@ -61,14 +61,14 @@ export function usageHTML(u) {
 
   const ev = u.acct ? u.events.filter((e) => accountOf(e) === u.acct) : u.events;
   const count = (acts) => ev.filter((e) => acts.includes(e.action)).length;
-  const accounts = [HRS, ...UNITS];
+  const accounts = [ADMIN, ...UNITS];
   const activeAccts = new Set(ev.filter(isEntry).map(accountOf));
   if (u.mode === 'split') return filterBar + splitHTML(u, ev, accounts.filter((a) => !u.acct || a === u.acct));
 
   const kpis = [
     { label: 'ครั้งที่เข้าใช้งาน', v: count(['login', 'visit']), sub: `${activeAccts.size} จาก ${u.acct ? 1 : accounts.length} บัญชีเข้ามาใช้งาน`, bg: '#C8F169', fg: '#111' },
     { label: 'เลือกผู้สมัครเข้า Pool', v: count(['pick']), sub: `คืนกลับ ${count(['return'])} ครั้ง`, bg: '#FF7A3D', fg: '#111' },
-    { label: 'นัดสัมภาษณ์', v: count(['interview_request']), sub: `${HRS} ยืนยัน / แก้ไขนัด ${count(['interview_set'])} ครั้ง`, bg: '#5B3DF5', fg: '#fff' },
+    { label: 'นัดสัมภาษณ์', v: count(['interview_request']), sub: `${ADMIN} ยืนยัน / แก้ไขนัด ${count(['interview_set'])} ครั้ง`, bg: '#5B3DF5', fg: '#fff' },
     { label: 'เปรียบเทียบผู้สมัคร', v: count(['compare']), sub: `เปิดดูข้อมูลผู้สมัคร ${count(['profile_view'])} ครั้ง`, bg: '#8EC5FF', fg: '#111' }
   ];
 
@@ -112,7 +112,7 @@ export function usageHTML(u) {
       <h2 id="u-acct">แยกตามบัญชี</h2>
       <div style="overflow-x:auto"><table class="usage-table">
         <thead><tr><th scope="col">บัญชี</th>${COLS.map(([, h]) => `<th scope="col">${esc(h)}</th>`).join('')}<th scope="col">ใช้งานล่าสุด</th></tr></thead>
-        <tbody>${rows.map((r) => `<tr${r.total ? '' : ' class="usage-idle"'}><th scope="row">${esc(r.a === HRS ? r.a : unitFullLabel(r.a))}</th>${r.cells.map((n) => `<td>${n || '<span class="muted">0</span>'}</td>`).join('')}<td>${r.last ? esc(fmtDateTime(r.last)) : '<span class="muted">ไม่มีการใช้งาน</span>'}</td></tr>`).join('')}</tbody>
+        <tbody>${rows.map((r) => `<tr${r.total ? '' : ' class="usage-idle"'}><th scope="row">${esc(r.a === ADMIN ? r.a : unitFullLabel(r.a))}</th>${r.cells.map((n) => `<td>${n || '<span class="muted">0</span>'}</td>`).join('')}<td>${r.last ? esc(fmtDateTime(r.last)) : '<span class="muted">ไม่มีการใช้งาน</span>'}</td></tr>`).join('')}</tbody>
       </table></div>
     </section>
     <div class="panels">
@@ -148,7 +148,7 @@ function splitHTML(u, ev, accounts) {
     return { a, mine, byDay, activeDays, last: mine.reduce((m, e) => (e.at > m ? e.at : m), '') };
   }).sort((x, y) => y.mine.length - x.mine.length);
   const maxDay = Math.max(1, ...per.flatMap((p) => [...p.byDay.values()]));
-  const name = (a) => (a === HRS ? a : unitFullLabel(a));
+  const name = (a) => (a === ADMIN ? a : unitFullLabel(a));
 
   const cards = per.map((p) => `
     <article class="usage-card${p.mine.length ? '' : ' is-idle'}" aria-labelledby="uc-${esc(p.a)}">

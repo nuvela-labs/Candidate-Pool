@@ -154,7 +154,7 @@ function resultView() {
 function render() {
   root.innerHTML = st.view === 'loading' ? '<div class="loading"><div class="spinner" role="img" aria-label="กำลังโหลด"></div></div>'
     : st.view === 'error' ? messageView('เปิดแบบทดสอบไม่ได้', st.error)
-    : st.view === 'closed' ? messageView(st.test.title, 'แบบทดสอบนี้ปิดรับคำตอบแล้ว หากมีข้อสงสัยกรุณาติดต่อ HRS')
+    : st.view === 'closed' ? messageView(st.test.title, 'แบบทดสอบนี้ปิดรับคำตอบแล้ว หากมีข้อสงสัยกรุณาติดต่อ Recruiter')
     : st.view === 'intro' ? introView()
     : st.view === 'questions' ? questionsView()
     : resultView();
@@ -273,7 +273,7 @@ async function start() {
       if (r.title) document.title = r.title;
       return render();
     }
-    if (!id) { st.view = 'error'; st.error = 'ลิงก์ไม่ครบ กรุณาเปิดจากลิงก์ที่ได้รับจาก HRS'; return render(); }
+    if (!id) { st.view = 'error'; st.error = 'ลิงก์ไม่ครบ กรุณาเปิดจากลิงก์ที่ได้รับจาก Recruiter'; return render(); }
     const test = await store.assessmentPublic(id);
     if (!test) { st.view = 'error'; st.error = 'ไม่พบแบบทดสอบนี้ ลิงก์อาจไม่ถูกต้อง'; return render(); }
     st.test = test;
