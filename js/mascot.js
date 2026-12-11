@@ -1,7 +1,7 @@
 // "เหมียว", the Candidate Pool cat: a 16×14 pixel cat that walks, blinks, flicks its tail
 // and now and then turns into a recruiting object (magnifier, resume, briefcase, calendar,
-// heart). One element is kept for the whole page and moved into whichever slot the current
-// view renders, so re-rendering a view does not restart it. Click it to see a change.
+// heart). It lives on the sign-in page, on top of the sign-in card. One element is kept and
+// moved into the slot each render makes, so re-rendering does not restart it. Click it to see a change.
 // With "reduce motion" on it stays still and changes only when clicked.
 
 const W = 16, H = 14;

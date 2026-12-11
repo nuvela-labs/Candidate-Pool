@@ -60,6 +60,7 @@ export function mountLogin(root, { store, go }) {
         </section>
 
         <section class="login-card" aria-labelledby="login-title">
+          <div class="mascot-slot" data-mascot></div>
           <div style="display:flex;flex-direction:column;gap:6px">
             <h2 id="login-title" style="font-size:30px;font-weight:700">เข้าสู่ระบบ</h2>
             <p class="muted" style="font-size:15px">เลือกฝ่ายและแผนกของคุณ แล้วใส่รหัสผ่าน</p>
@@ -98,7 +99,6 @@ export function mountLogin(root, { store, go }) {
         </section>
       </main>
       <footer class="login-foot">
-        <div class="mascot-slot" data-mascot></div>
         <a class="btn btn-sm" href="guide.html" target="_blank" rel="noopener" title="เปิดคู่มือในแท็บใหม่">${ICONS.doc} คู่มือการใช้งาน</a>
       </footer>
     </div>`;
