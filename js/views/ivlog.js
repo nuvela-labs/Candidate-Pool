@@ -24,19 +24,40 @@ const MAX_ROWS = 500;   // rows drawn on screen; the CSV has them all
 
 const p2 = (n) => String(n).padStart(2, '0');
 const daysIn = (y, m) => new Date(y, m, 0).getDate();   // m: 1–12
+const ymd = (d) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+const parseYmd = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 
-// New state: the current month.
+// New state: the current month. custom = true when วันที่เริ่ม / วันที่สิ้นสุด were typed in;
+// then from / to (YYYY-MM-DD, both days included) set the period instead of ปี / เดือน / วันที่.
 export function newIvState() {
   const now = new Date();
-  return { y: now.getFullYear(), m: now.getMonth() + 1, d: 0, action: '', unit: '', q: '', rows: [], loading: true, error: '', firstYear: now.getFullYear() };
+  const h = { y: now.getFullYear(), m: now.getMonth() + 1, d: 0, custom: false, from: '', to: '', action: '', unit: '', q: '', rows: [], loading: true, error: '', firstYear: now.getFullYear() };
+  ivSyncDates(h);
+  return h;
 }
-// Period picked → [from, to) in local time. m = 0: whole year; d = 0: whole month.
+// ปี / เดือน / วันที่ → [start, end) in local time. m = 0: whole year; d = 0: whole month.
+function pickedSpan(h) {
+  const start = new Date(h.y, h.m ? h.m - 1 : 0, h.d || 1);
+  const end = h.d ? new Date(h.y, h.m - 1, h.d + 1) : h.m ? new Date(h.y, h.m, 1) : new Date(h.y + 1, 0, 1);
+  return [start, end];
+}
+// Fill วันที่เริ่ม / วันที่สิ้นสุด from ปี / เดือน / วันที่.
+export function ivSyncDates(h) {
+  const [start, end] = pickedSpan(h);
+  h.from = ymd(start);
+  h.to = ymd(new Date(end.getFullYear(), end.getMonth(), end.getDate() - 1));
+}
+// The typed range is usable: both days set and the end not before the start.
+export const ivRangeOk = (h) => !h.custom || (!!h.from && !!h.to && h.from <= h.to);
+// Period → [from, to) as ISO strings for the store.
 export function ivRange(h) {
-  const from = new Date(h.y, h.m ? h.m - 1 : 0, h.d || 1);
-  const to = h.d ? new Date(h.y, h.m - 1, h.d + 1) : h.m ? new Date(h.y, h.m, 1) : new Date(h.y + 1, 0, 1);
-  return { from: from.toISOString(), to: to.toISOString() };
+  if (!h.custom) { const [start, end] = pickedSpan(h); return { from: start.toISOString(), to: end.toISOString() }; }
+  const end = parseYmd(h.to);
+  return { from: parseYmd(h.from).toISOString(), to: new Date(end.getFullYear(), end.getMonth(), end.getDate() + 1).toISOString() };
 }
+const dayLabel = (s) => { const d = parseYmd(s); return `${d.getDate()} ${MONTHS_TH[d.getMonth()]} ${d.getFullYear()}`; };
 export function ivPeriodLabel(h) {
+  if (h.custom) return h.from === h.to ? dayLabel(h.from) : `${dayLabel(h.from)} – ${dayLabel(h.to)}`;
   if (!h.m) return `ปี ${h.y}`;
   if (!h.d) return `${MONTHS_TH[h.m - 1]} ${h.y}`;
   return `${h.d} ${MONTHS_TH[h.m - 1]} ${h.y}`;
@@ -84,16 +105,31 @@ export function ivlogHTML(h, { exists = () => false } = {}) {
   const years = [];
   for (let y = thisYear; y >= Math.min(h.firstYear, h.y); y--) years.push(y);
   const units = [...new Set(h.rows.flatMap((e) => [e.unit, e.actorUnit]).filter((u) => u && u !== POOL))].sort();
+  const monthOpts = (h.custom ? '<option value="" selected disabled>กำหนดเอง</option>' : '') +
+    `<option value="0"${!h.custom && !h.m ? ' selected' : ''}>ทั้งปี</option>` +
+    MONTHS_TH.map((n, i) => `<option value="${i + 1}"${!h.custom && h.m === i + 1 ? ' selected' : ''}>${n}</option>`).join('');
+  const dayOff = h.custom || !h.m;
   const bar = `
     <div class="ivlog-bar" role="group" aria-label="เลือกช่วงเวลาและตัวกรอง">
-      <div class="field"><label for="iv-y">ปี (ค.ศ.)</label><select id="iv-y" class="input" data-iv="y">${years.map((y) => `<option value="${y}"${y === h.y ? ' selected' : ''}>${y}</option>`).join('')}</select></div>
-      <div class="field"><label for="iv-m">เดือน</label><select id="iv-m" class="input" data-iv="m"><option value="0"${h.m ? '' : ' selected'}>ทั้งปี</option>${MONTHS_TH.map((n, i) => `<option value="${i + 1}"${h.m === i + 1 ? ' selected' : ''}>${n}</option>`).join('')}</select></div>
-      <div class="field"><label for="iv-d">วันที่</label><select id="iv-d" class="input" data-iv="d"${h.m ? '' : ' disabled'}><option value="0"${h.d ? '' : ' selected'}>ทั้งเดือน</option>${h.m ? Array.from({ length: daysIn(h.y, h.m) }, (_, i) => `<option value="${i + 1}"${h.d === i + 1 ? ' selected' : ''}>${i + 1}</option>`).join('') : ''}</select></div>
-      <div class="field"><label for="iv-a">กิจกรรม</label><select id="iv-a" class="input" data-iv="action"><option value="">ทุกกิจกรรม</option>${Object.entries(IV_ACTIONS).map(([k, a]) => `<option value="${k}"${h.action === k ? ' selected' : ''}>${a.label}</option>`).join('')}</select></div>
-      <div class="field"><label for="iv-u">แผนก</label><select id="iv-u" class="input" data-iv="unit"><option value="">ทุกแผนก</option>${units.map((u) => `<option value="${esc(u)}"${h.unit === u ? ' selected' : ''}>${esc(unitFullLabel(u))}</option>`).join('')}</select></div>
-      <div class="field ivlog-q"><label for="iv-q">ค้นหา</label><input id="iv-q" class="input" type="search" placeholder="ชื่อ หรือ Candidate ID" value="${esc(h.q)}" autocomplete="off"></div>
-      <button type="button" class="btn btn-sm" data-iv-csv ${h.loading || !h.rows.length ? 'disabled' : ''}>ดาวน์โหลด CSV</button>
+      <div class="ivlog-row" role="group" aria-label="ช่วงเวลา">
+        <div class="field"><label for="iv-y">ปี (ค.ศ.)</label><select id="iv-y" class="input" data-iv="y">${years.map((y) => `<option value="${y}"${y === h.y ? ' selected' : ''}>${y}</option>`).join('')}</select></div>
+        <div class="field"><label for="iv-m">เดือน</label><select id="iv-m" class="input" data-iv="m">${monthOpts}</select></div>
+        <div class="field"><label for="iv-d">วันที่</label><select id="iv-d" class="input" data-iv="d"${dayOff ? ' disabled' : ''}><option value="0"${h.d && !h.custom ? '' : ' selected'}>ทั้งเดือน</option>${h.m && !h.custom ? Array.from({ length: daysIn(h.y, h.m) }, (_, i) => `<option value="${i + 1}"${h.d === i + 1 ? ' selected' : ''}>${i + 1}</option>`).join('') : ''}</select></div>
+        <div class="ivlog-range">
+        <span class="ivlog-or" aria-hidden="true">หรือ</span>
+        <div class="field"><label for="iv-from">วันที่เริ่ม</label><input id="iv-from" class="input" type="date" data-iv="from" value="${esc(h.from)}"${ivRangeOk(h) ? '' : ' aria-invalid="true"'} aria-describedby="iv-range-warn"></div>
+        <div class="field"><label for="iv-to">วันที่สิ้นสุด</label><input id="iv-to" class="input" type="date" data-iv="to" value="${esc(h.to)}"${ivRangeOk(h) ? '' : ' aria-invalid="true"'} aria-describedby="iv-range-warn"></div>
+        </div>
+      </div>
+      <span id="iv-range-warn" class="field-warn" role="alert"${ivRangeOk(h) ? ' hidden' : ''}>วันที่สิ้นสุดต้องไม่ก่อนวันที่เริ่ม กรุณาเลือกใหม่</span>
+      <div class="ivlog-row" role="group" aria-label="ตัวกรอง">
+        <div class="field"><label for="iv-a">กิจกรรม</label><select id="iv-a" class="input" data-iv="action"><option value="">ทุกกิจกรรม</option>${Object.entries(IV_ACTIONS).map(([k, a]) => `<option value="${k}"${h.action === k ? ' selected' : ''}>${a.label}</option>`).join('')}</select></div>
+        <div class="field"><label for="iv-u">แผนก</label><select id="iv-u" class="input" data-iv="unit"><option value="">ทุกแผนก</option>${units.map((u) => `<option value="${esc(u)}"${h.unit === u ? ' selected' : ''}>${esc(unitFullLabel(u))}</option>`).join('')}</select></div>
+        <div class="field ivlog-q"><label for="iv-q">ค้นหา</label><input id="iv-q" class="input" type="search" placeholder="ชื่อ หรือ Candidate ID" value="${esc(h.q)}" autocomplete="off"></div>
+        <button type="button" class="btn btn-sm" data-iv-csv ${h.loading || !h.rows.length || !ivRangeOk(h) ? 'disabled' : ''}>ดาวน์โหลด CSV</button>
+      </div>
     </div>`;
+  if (!ivRangeOk(h)) return bar;
   if (h.loading) return `${bar}<div class="loading" style="min-height:200px"><div class="spinner" role="img" aria-label="กำลังโหลด"></div></div>`;
   if (h.error) return `${bar}<div class="error-box" role="alert">${esc(h.error)}</div>`;
 
@@ -155,7 +191,7 @@ export function downloadIvCsv(h) {
     who(e), e.action === 'cancel' ? (CAUSES[e.cause] || e.cause || '') : '', e.reason || '',
     e.source === 'usage' ? 'บันทึกการใช้งานเดิม' : 'บันทึกอัตโนมัติ'
   ].map(q).join(',')));
-  const tag = h.d ? `${h.y}-${p2(h.m)}-${p2(h.d)}` : h.m ? `${h.y}-${p2(h.m)}` : `${h.y}`;
+  const tag = h.custom ? `${h.from}_to_${h.to}` : h.d ? `${h.y}-${p2(h.m)}-${p2(h.d)}` : h.m ? `${h.y}-${p2(h.m)}` : `${h.y}`;
   const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `candidate-pool-interview-history-${tag}.csv` });
   document.body.appendChild(a); a.click(); a.remove();

@@ -11,7 +11,7 @@ import { CONFIG } from '../config.js';
 import { openInterviewForm, showInterviewDetail, openCancelInterview } from '../interview.js';
 import { calendarHTML, monthStart, shiftMonth } from '../calendar.js';
 import { usageHTML, usageSince, downloadUsageCsv } from './usage.js';
-import { ivlogHTML, newIvState, ivRange, ivClampDay, downloadIvCsv } from './ivlog.js';
+import { ivlogHTML, newIvState, ivRange, ivClampDay, ivSyncDates, ivRangeOk, downloadIvCsv } from './ivlog.js';
 import { testsHTML, testLink, filteredResponses, pickedResponses, compareHTML, COMPARE_MIN, COMPARE_MAX, responseResultHTML, downloadTestCsv } from './tests.js';
 import { openCompare } from '../compare.js';
 import { bellHTML, openNotifications, watchNotifications } from '../notify.js';
@@ -94,6 +94,7 @@ export function mountAdmin(root, { store, session, signOut, onCleanup }) {
   // ประวัติการนัดหมาย (ปฏิทินสัมภาษณ์ tab): the interview log for the picked year / month / day.
   async function loadIv() {
     const h = st.iv;
+    if (!ivRangeOk(h)) return render();   // end before start: wait for a valid range
     h.loading = true; render();
     try {
       const [rows, first] = await Promise.all([store.listInterviewLog(ivRange(h)), store.interviewLogFirstAt()]);
@@ -960,7 +961,12 @@ export function mountAdmin(root, { store, session, signOut, onCleanup }) {
     if (el.dataset.iv) {
       const k = el.dataset.iv, h = st.iv;
       if (k === 'action' || k === 'unit') { h[k] = el.value; return render(); }
-      h[k] = Number(el.value); ivClampDay(h);
+      if (k === 'from' || k === 'to') {
+        h[k] = el.value; h.custom = true;
+        if (h.from) { const y = Number(h.from.slice(0, 4)); if (y) h.y = y; }
+        return ivRangeOk(h) ? loadIv() : render();
+      }
+      h[k] = Number(el.value); h.custom = false; ivClampDay(h); ivSyncDates(h);
       return loadIv();
     }
     if (el.dataset.testUnit !== undefined) { st.tests.unit = el.value; st.tests.sel.clear(); return render(); }
