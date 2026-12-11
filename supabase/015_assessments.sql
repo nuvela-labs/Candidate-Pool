@@ -1,5 +1,6 @@
 -- Candidate Pool — แบบทดสอบ (assessments): a public test page and HRS's "แบบทดสอบ" tab.
--- Run AFTER 014_usage_log.sql. Safe to run more than once. Existing answers are kept.
+-- Run AFTER 014_usage_log.sql. Safe to run more than once. Existing answers are kept. Run it again after
+-- any change to this file (for example the department list) — answers already given stay.
 --
 -- People who take a test (employees or outside candidates) do not sign in. The public page
 -- can only do three things, each through a function below:
@@ -20,7 +21,7 @@ create table if not exists public.assessment_responses (
   id            bigint generated always as identity primary key,
   assessment_id text not null references public.assessments(id) on delete cascade,
   taker_name    text not null check (char_length(taker_name) between 1 and 120),
-  taker_type    text not null check (taker_type in ('employee', 'candidate')),
+  taker_type    text check (taker_type in ('employee', 'candidate')),  -- empty when the test doesn't ask
   taker_code    text check (taker_code is null or char_length(taker_code) <= 40),
   taker_unit    text check (taker_unit is null or char_length(taker_unit) <= 120),
   answers       jsonb not null,
@@ -33,6 +34,8 @@ create table if not exists public.assessment_responses (
   submitted_at  timestamptz not null default now()
 );
 create index if not exists assessment_responses_by_test on public.assessment_responses (assessment_id, submitted_at desc);
+-- For a database where this file already ran once: tests may now skip "employee / candidate".
+alter table public.assessment_responses alter column taker_type drop not null;
 
 -- Only HRS reads tests and answers, opens/closes a test, or deletes an answer sheet.
 alter table public.assessments enable row level security;
@@ -93,7 +96,8 @@ declare
   lvl_i int;
   s numeric;
   t_name text := btrim(coalesce(p_taker ->> 'name', ''));
-  t_type text := coalesce(p_taker ->> 'type', '');
+  t_type text := nullif(coalesce(p_taker ->> 'type', ''), '');
+  ask_type boolean;
   t_code text := nullif(btrim(coalesce(p_taker ->> 'code', '')), '');
   t_unit text := nullif(btrim(coalesce(p_taker ->> 'unit', '')), '');
   tok uuid;
@@ -107,7 +111,21 @@ begin
   d := a.definition;
   if d ->> 'type' is distinct from 'likert' then raise exception 'ยังไม่รองรับแบบทดสอบประเภทนี้'; end if;
   if t_name = '' or char_length(t_name) > 120 then raise exception 'กรุณากรอกชื่อ-นามสกุล'; end if;
-  if t_type not in ('employee', 'candidate') then raise exception 'กรุณาเลือกสถานะผู้ทำแบบทดสอบ'; end if;
+  -- definition.taker: askType false = no employee / candidate; units = the department must be one of
+  -- them (or anything typed in, when unitOther is not false).
+  ask_type := coalesce((d -> 'taker' ->> 'askType')::boolean, true);
+  if ask_type then
+    if t_type is null or t_type not in ('employee', 'candidate') then raise exception 'กรุณาเลือกสถานะผู้ทำแบบทดสอบ'; end if;
+  else
+    t_type := null;
+    t_code := null;
+  end if;
+  if jsonb_typeof(d -> 'taker' -> 'units') = 'array' and jsonb_array_length(d -> 'taker' -> 'units') > 0 then
+    if t_unit is null then raise exception 'กรุณาเลือก%', coalesce(d -> 'taker' ->> 'unitLabel', 'ฝ่าย / แผนก'); end if;
+    if not (d -> 'taker' -> 'units') ? t_unit and (d -> 'taker' ->> 'unitOther') = 'false' then
+      raise exception 'ไม่พบ% นี้ในรายการ', coalesce(d -> 'taker' ->> 'unitLabel', 'ฝ่าย / แผนก');
+    end if;
+  end if;
   if char_length(coalesce(t_code, '')) > 40 or char_length(coalesce(t_unit, '')) > 120 then
     raise exception 'รหัสพนักงานหรือหน่วยงานยาวเกินไป';
   end if;
@@ -162,6 +180,12 @@ insert into public.assessments (id, title, definition) values (
     "type": "likert",
     "subtitle": "วันนี้...คุณอยู่ตรงไหนในโลก AI?",
     "intro": "ให้คะแนนตนเองตามความเป็นจริงในแต่ละข้อ ไม่มีคำตอบถูกหรือผิด ผลการประเมินใช้เพื่อวางแผนพัฒนาทักษะด้าน AI ไม่ได้ใช้ประเมินผลงาน",
+    "taker": {
+      "askType": false,
+      "unitLabel": "ฝ่าย / แผนก",
+      "units": ["INT", "ACF", "HRS", "OHS/DCC", "WHS", "DBD", "AMD", "PJT", "BCC", "EST", "ASM", "PRO", "ICT", "BIM"],
+      "unitOther": true
+    },
     "scale": { "min": 1, "max": 5, "labels": ["ยังทำไม่ได้", "ทำได้น้อย", "ทำได้บางส่วน", "ทำได้ดี", "ทำได้ดีมาก"] },
     "dimensions": [
       { "key": "literacy", "name": "AI Literacy" },

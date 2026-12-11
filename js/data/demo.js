@@ -4,7 +4,7 @@ import { SEED_CANDIDATES, SEED_USERS } from './seed.js';
 import { POOL, UNITS, HRS, MODE_LABEL, candScore } from '../ui.js';
 import * as rules from './rules.js';
 import { CONFIG } from '../config.js';
-import { AI_COMPETENCY, scoreLikert } from '../assessment.js';
+import { AI_COMPETENCY, scoreLikert, takerSettings } from '../assessment.js';
 
 const KEY = 'candidate-pool-demo-v3';
 const SESSION_KEY = 'candidate-pool-demo-session';
@@ -48,13 +48,13 @@ function sampleResponses() {
   let seed = 11;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const def = AI_COMPETENCY.definition;
-  const units = ["ฝ่ายโครงการ", "ฝ่ายบัญชีและการเงิน", "ฝ่ายทรัพยากรบุคคล", "ฝ่ายเทคโนโลยีสารสนเทศ"];
+  const units = ["PJT", "ACF", "HRS", "ICT", "PJT", "EST", "BIM", "WHS", "INT", "PRO", "PJT", "ASM", "ICT", "DBD"];
   const first = ["สมชาย", "สุนิสา", "ธนพล", "วรรณา", "กิตติ", "พิมพ์ชนก", "ณัฐวุฒิ", "อรุณี", "ปกรณ์", "ศิริพร", "จิรายุ", "มณีรัตน์", "ชยพล", "กมลวรรณ"];
   const last = ["ใจดี", "ทองคำ", "ศรีสุข", "มั่นคง", "แก้วมณี", "บุญมา", "รุ่งเรือง"];
   const out = [];
   for (let i = 0; i < 26; i++) {
-    const cand = i % 6 === 5;
-    const base = 1.6 + rnd() * 3.2 + (units[i % 4] === "ฝ่ายเทคโนโลยีสารสนเทศ" ? 0.6 : 0);
+    const unit = i % 9 === 8 ? "ที่ปรึกษาโครงการ" : units[i % units.length];
+    const base = 1.6 + rnd() * 3.2 + (unit === "ICT" || unit === "BIM" ? 0.6 : 0);
     const answers = {};
     def.questions.forEach((q) => {
       const tilt = q.dim === "ethics" ? -0.7 : q.dim === "mindset" ? 0.5 : 0;
@@ -64,8 +64,8 @@ function sampleResponses() {
     out.push({
       id: i + 1, assessmentId: AI_COMPETENCY.id, token: `demo-${i + 1}`,
       takerName: `${first[i % first.length]} ${last[(i * 3) % last.length]}`,
-      takerType: cand ? "candidate" : "employee", takerCode: cand ? "" : `EMP${String(1040 + i * 7).padStart(5, "0")}`,
-      takerUnit: cand ? "" : units[i % 4],
+      takerType: null, takerCode: "",
+      takerUnit: unit,
       submittedAt: new Date(Date.now() - (26 - i) * 0.7 * 86400000 - rnd() * 3600000).toISOString(),
       ...r
     });
@@ -95,6 +95,8 @@ function load() {
       if (!d.divisions) d.divisions = structuredClone(CONFIG.divisions);
       if (!d.events) d.events = sampleEvents();
       if (!d.assessments) { d.assessments = [{ ...structuredClone(AI_COMPETENCY), open: true, createdAt: new Date().toISOString() }]; d.responses = sampleResponses(); }
+      // Keep the demo test in step with js/assessment.js (wording, department list).
+      d.assessments = d.assessments.map((a) => (a.id === AI_COMPETENCY.id ? { ...a, title: AI_COMPETENCY.title, definition: structuredClone(AI_COMPETENCY.definition) } : a));
       return d;
     }
   } catch (e) { /* storage blocked: fall through to fresh data */ }
@@ -381,12 +383,16 @@ export const demoStore = {
     if (!a.open) throw new Error('แบบทดสอบนี้ปิดรับคำตอบแล้ว');
     const name = String(taker.name || '').trim();
     if (!name) throw new Error('กรุณากรอกชื่อ-นามสกุล');
-    if (!['employee', 'candidate'].includes(taker.type)) throw new Error('กรุณาเลือกสถานะผู้ทำแบบทดสอบ');
+    const tk = takerSettings(a.definition);
+    if (tk.askType && !['employee', 'candidate'].includes(taker.type)) throw new Error('กรุณาเลือกสถานะผู้ทำแบบทดสอบ');
+    const unit = String(taker.unit || '').trim();
+    if (tk.units && !unit) throw new Error(`กรุณาเลือก${tk.unitLabel}`);
+    if (tk.units && !tk.unitOther && !tk.units.includes(unit)) throw new Error(`ไม่พบ${tk.unitLabel}นี้ในรายการ`);
     const r = scoreLikert(a.definition, answers);
     const row = {
       id: (db.responses[0] ? db.responses[0].id : 0) + 1, assessmentId: id,
       token: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()),
-      takerName: name, takerType: taker.type, takerCode: String(taker.code || '').trim(), takerUnit: String(taker.unit || '').trim(),
+      takerName: name, takerType: tk.askType ? taker.type : null, takerCode: tk.askType ? String(taker.code || '').trim() : '', takerUnit: unit,
       submittedAt: new Date().toISOString(), ...r
     };
     db.responses.unshift(row);

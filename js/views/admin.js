@@ -56,7 +56,7 @@ export function mountAdmin(root, { store, session, signOut, onCleanup }) {
     animate: true, month: monthStart(), f: newFilterState(),
     sel: new Set(), // candidate ids ticked on ผู้สมัครทั้งหมด, for bulk actions
     usage: { mode: 'all', days: 30, acct: '', events: [], loading: true, error: '' }, // การใช้งาน tab
-    tests: { list: [], loading: true, error: '', open: null, rows: [], rowsLoading: false, who: 'all', q: '' } // แบบทดสอบ tab
+    tests: { list: [], loading: true, error: '', open: null, rows: [], rowsLoading: false, who: 'all', unit: '', q: '' } // แบบทดสอบ tab
   };
 
   // แบบทดสอบ tab: the tests (with answer counts), and the answers of the one being viewed.
@@ -812,9 +812,10 @@ export function mountAdmin(root, { store, session, signOut, onCleanup }) {
       return downloadUsageCsv(u.acct ? u.events.filter((e) => (e.role === 'admin' ? HRS : e.unit) === u.acct) : u.events, u.days);
     }
     if ((el = t('[data-refresh]'))) { if (st.tab === 'usage') loadUsage(); if (st.tab === 'tests') loadTests(); return reload({ animate: true }); }
-    if ((el = t('[data-test-open]'))) { Object.assign(st.tests, { open: el.dataset.testOpen, who: 'all', q: '', rows: [] }); st.animate = true; window.scrollTo(0, 0); return loadResponses(); }
+    if ((el = t('[data-test-open]'))) { Object.assign(st.tests, { open: el.dataset.testOpen, who: 'all', unit: '', q: '', rows: [] }); st.animate = true; window.scrollTo(0, 0); return loadResponses(); }
     if ((el = t('[data-test-back]'))) { st.tests.open = null; st.animate = true; return render(); }
     if ((el = t('[data-test-who]'))) { st.tests.who = el.dataset.testWho; return render(); }
+    if ((el = t('[data-test-unit-pick]'))) { st.tests.unit = el.dataset.testUnitPick; st.animate = true; window.scrollTo(0, 0); return render(); }
     if ((el = t('[data-test-copy]'))) {
       const link = testLink(el.dataset.testCopy);
       try { await navigator.clipboard.writeText(link); toast('คัดลอกลิงก์แบบทดสอบแล้ว'); } catch (ex) { prompt('คัดลอกลิงก์นี้', link); }
@@ -890,6 +891,7 @@ export function mountAdmin(root, { store, session, signOut, onCleanup }) {
     if (el.dataset.selAll !== undefined) { visibleRows().forEach((c) => (el.checked ? st.sel.add(c.id) : st.sel.delete(c.id))); return render(); }
     if (el.dataset.bulkMove !== undefined) { return el.value ? bulkMove(el.value) : undefined; }
     if (el.dataset.usageAcct !== undefined) { st.usage.acct = el.value; return render(); }
+    if (el.dataset.testUnit !== undefined) { st.tests.unit = el.value; return render(); }
     if (el.dataset.testQ !== undefined) { st.tests.q = el.value; render(); const back = root.querySelector('#test-q'); if (back) { back.focus(); back.setSelectionRange(back.value.length, back.value.length); } return; }
     if (updateFilter(st.f, el)) {
       render();

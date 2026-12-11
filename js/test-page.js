@@ -4,13 +4,13 @@
 // The answers are scored by the database (supabase/015_assessments.sql), never by this page.
 import { esc, LOGO, toast, errorMessage } from './ui.js';
 import { store } from './data/store.js';
-import { TAKER_TYPES, resultHTML } from './assessment.js';
+import { TAKER_TYPES, resultHTML, takerSettings, OTHER_UNIT } from './assessment.js';
 
 const root = document.getElementById('app');
 const params = new URLSearchParams(location.search);
 const st = {
   view: 'loading', error: '', busy: false,
-  test: null, taker: { name: '', type: 'employee', code: '', unit: '' }, consent: false, answers: {},
+  test: null, taker: { name: '', type: 'employee', code: '', unit: '', unitSel: '', unitOther: '' }, consent: false, answers: {},
   result: null, missing: new Set()
 };
 const draftKey = () => `assessment-draft-${st.test.id}`;
@@ -34,9 +34,31 @@ function messageView(title, text) {
   return shell(`<section class="tp-card tp-center"><h1 class="tp-title">${esc(title)}</h1><p class="muted">${esc(text)}</p></section>`);
 }
 
+const CONSENT_TIP = 'แบบสอบถามนี้เป็นส่วนหนึ่งของการพัฒนาสมรรถนะภายในองค์กร เข้าถึงได้เฉพาะผู้มีส่วนเกี่ยวข้องเท่านั้น';
+
+// Department as a list (plus "อื่นๆ" with a box to type it in), when the test gives one.
+function unitPicker(tk) {
+  const other = st.taker.unitSel === OTHER_UNIT;
+  return `<div class="form-grid">
+      <div class="field ${other ? '' : 'span-2'}" data-unit-field>
+        <label for="tp-unit-sel">${esc(tk.unitLabel)} <span class="req">*</span></label>
+        <select id="tp-unit-sel" class="input" name="unitSel" required>
+          <option value="" ${st.taker.unitSel ? '' : 'selected'} disabled>เลือก${esc(tk.unitLabel)}</option>
+          ${tk.units.map((u) => `<option value="${esc(u)}" ${st.taker.unitSel === u ? 'selected' : ''}>${esc(u)}</option>`).join('')}
+          ${tk.unitOther ? `<option value="${OTHER_UNIT}" ${other ? 'selected' : ''}>อื่นๆ (โปรดระบุ)</option>` : ''}
+        </select>
+      </div>
+      <div class="field" data-unit-other ${other ? '' : 'hidden'}>
+        <label for="tp-unit-other">ระบุ${esc(tk.unitLabel)} <span class="req">*</span></label>
+        <input id="tp-unit-other" class="input" name="unitOther" maxlength="120" value="${esc(st.taker.unitOther)}">
+      </div>
+    </div>`;
+}
+
 function introView() {
   const d = st.test.definition;
-  const emp = st.taker.type === 'employee';
+  const tk = takerSettings(d);
+  const emp = tk.askType && st.taker.type === 'employee';
   return shell(`
     <section class="tp-card">
       <span class="eyebrow"><span class="dot" style="background:#5B3DF5;width:8px;height:8px"></span>${esc(d.subtitle || 'แบบทดสอบ')}</span>
@@ -55,13 +77,13 @@ function introView() {
         <label for="tp-name">ชื่อ-นามสกุล <span class="req">*</span></label>
         <input id="tp-name" class="input" name="name" maxlength="120" autocomplete="name" value="${esc(st.taker.name)}" required>
       </div>
-      <div class="field">
+      ${tk.askType ? `<div class="field">
         <span class="label" id="tp-type-l">สถานะ <span class="req">*</span></span>
         <div class="seg" role="group" aria-labelledby="tp-type-l">
           ${Object.entries(TAKER_TYPES).map(([k, l]) => `<button type="button" data-type="${k}" aria-pressed="${st.taker.type === k}">${k === 'candidate' ? 'ผู้สมัครงาน' : l}</button>`).join('')}
         </div>
-      </div>
-      <div class="form-grid">
+      </div>` : ''}
+      ${tk.units ? unitPicker(tk) : `<div class="form-grid">
         ${emp ? `<div class="field">
           <label for="tp-code">รหัสพนักงาน</label>
           <input id="tp-code" class="input" name="code" maxlength="40" value="${esc(st.taker.code)}">
@@ -70,11 +92,15 @@ function introView() {
           <label for="tp-unit">${emp ? 'ฝ่าย / หน่วยงาน' : 'ตำแหน่งที่สมัคร'}</label>
           <input id="tp-unit" class="input" name="unit" maxlength="120" value="${esc(st.taker.unit)}">
         </div>
+      </div>`}
+      <div class="tp-consent">
+        <label class="tp-consent-main" for="tp-consent" aria-describedby="tp-consent-tip">
+          <input type="checkbox" id="tp-consent" name="consent" ${st.consent ? 'checked' : ''}>
+          <span>ข้าพเจ้ายินยอมให้ HRS เก็บและใช้ข้อมูลและผลการทำแบบทดสอบนี้ เพื่อวางแผนพัฒนาบุคลากรและประกอบการพิจารณาที่เกี่ยวข้อง ผลจะเปิดให้เฉพาะ HRS เท่านั้น</span>
+        </label>
+        <button type="button" class="tp-tip-btn" aria-label="รายละเอียดการใช้ข้อมูล" aria-describedby="tp-consent-tip">i</button>
+        <span class="tp-tip" role="tooltip" id="tp-consent-tip">${esc(CONSENT_TIP)}</span>
       </div>
-      <label class="tp-consent">
-        <input type="checkbox" name="consent" ${st.consent ? 'checked' : ''}>
-        <span>ข้าพเจ้ายินยอมให้ HRS เก็บและใช้ข้อมูลและผลการทำแบบทดสอบนี้ เพื่อวางแผนพัฒนาบุคลากรและประกอบการพิจารณาที่เกี่ยวข้อง ผลจะเปิดให้เฉพาะ HRS เท่านั้น</span>
-      </label>
       ${st.error ? `<div class="error-box" role="alert">${esc(st.error)}</div>` : ''}
       <button type="submit" class="btn btn-dark tp-go">เริ่มทำแบบทดสอบ</button>
     </form>`);
@@ -87,7 +113,7 @@ function questionsView() {
   return shell(`
     <section class="tp-card tp-qhead">
       <h1 class="tp-title" style="font-size:clamp(22px,3vw,30px)">${esc(st.test.title)}</h1>
-      <p class="muted">${esc(st.taker.name)} · ${esc(TAKER_TYPES[st.taker.type])}</p>
+      <p class="muted">${esc(st.taker.name)} · ${esc(takerSettings(d).askType ? TAKER_TYPES[st.taker.type] : st.taker.unit)}</p>
       <div class="tp-scale small">${d.scale.labels.map((l, i) => `<span><b>${d.scale.min + i}</b>${esc(l)}</span>`).join('')}</div>
     </section>
     <form data-answers novalidate class="tp-questions">
@@ -153,7 +179,7 @@ root.addEventListener('click', async (e) => {
   let el;
   if ((el = t('[data-type]'))) {
     const f = root.querySelector('[data-start]');
-    if (f) { st.taker.name = f.elements.name.value; st.taker.unit = f.elements.unit.value; if (f.elements.code) st.taker.code = f.elements.code.value; st.consent = f.elements.consent.checked; }
+    if (f) readStart(f);
     st.taker.type = el.dataset.type;
     if (st.taker.type !== 'employee') st.taker.code = '';
     render();
@@ -166,8 +192,30 @@ root.addEventListener('click', async (e) => {
   if (t('[data-print]')) window.print();
 });
 
+// Reads the "who are you" form into st.taker; unit is the department to send.
+function readStart(f) {
+  const v = (n) => (f.elements[n] ? f.elements[n].value.trim() : '');
+  st.taker.name = v('name');
+  st.taker.code = v('code');
+  st.consent = f.elements.consent.checked;
+  if (f.elements.unitSel) {
+    st.taker.unitSel = f.elements.unitSel.value;
+    st.taker.unitOther = v('unitOther');
+    st.taker.unit = st.taker.unitSel === OTHER_UNIT ? st.taker.unitOther : st.taker.unitSel;
+  } else {
+    st.taker.unit = v('unit');
+  }
+}
+
 root.addEventListener('change', (e) => {
   const el = e.target;
+  if (el.name === 'unitSel') {
+    const other = el.value === OTHER_UNIT;
+    root.querySelector('[data-unit-other]').hidden = !other;
+    root.querySelector('[data-unit-field]').classList.toggle('span-2', !other);
+    if (other) root.querySelector('#tp-unit-other').focus();
+    return;
+  }
   if (el.type === 'radio' && el.closest('[data-answers]')) {
     st.answers[el.name] = Number(el.value);
     st.missing.delete(el.name);
@@ -181,14 +229,16 @@ root.addEventListener('submit', async (e) => {
   e.preventDefault();
   const f = e.target;
   if (f.matches('[data-start]')) {
-    st.taker.name = f.elements.name.value.trim();
-    st.taker.unit = f.elements.unit.value.trim();
-    st.taker.code = f.elements.code ? f.elements.code.value.trim() : '';
-    st.consent = f.elements.consent.checked;
-    st.error = !st.taker.name ? 'กรุณากรอกชื่อ-นามสกุล' : !st.consent ? 'กรุณายืนยันความยินยอมก่อนเริ่มทำแบบทดสอบ' : '';
+    readStart(f);
+    const tk = takerSettings(st.test.definition);
+    const [msg, focus] = !st.taker.name ? ['กรุณากรอกชื่อ-นามสกุล', '#tp-name']
+      : tk.units && !st.taker.unitSel ? [`กรุณาเลือก${tk.unitLabel}`, '#tp-unit-sel']
+      : tk.units && st.taker.unitSel === OTHER_UNIT && !st.taker.unitOther ? [`กรุณาระบุ${tk.unitLabel}`, '#tp-unit-other']
+      : !st.consent ? ['กรุณายืนยันความยินยอมก่อนเริ่มทำแบบทดสอบ', '#tp-consent'] : ['', ''];
+    st.error = msg;
     if (!st.error) { saveDraft(); st.view = 'questions'; window.scrollTo(0, 0); }
     render();
-    if (st.error) root.querySelector(!st.taker.name ? '#tp-name' : '[name=consent]').focus();
+    if (focus) root.querySelector(focus).focus();
     return;
   }
   if (f.matches('[data-answers]')) {
@@ -203,7 +253,8 @@ root.addEventListener('submit', async (e) => {
     }
     st.busy = true; st.error = ''; render();
     try {
-      const taker = { name: st.taker.name, type: st.taker.type, code: st.taker.code, unit: st.taker.unit };
+      const ask = takerSettings(d).askType;
+      const taker = { name: st.taker.name, type: ask ? st.taker.type : null, code: ask ? st.taker.code : '', unit: st.taker.unit };
       const r = await store.assessmentSubmit(st.test.id, taker, st.answers);
       try { sessionStorage.removeItem(draftKey()); } catch (ex) { /* ignore */ }
       st.result = r; st.view = 'result'; st.busy = false;

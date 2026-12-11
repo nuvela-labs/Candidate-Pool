@@ -27,6 +27,12 @@ export const AI_COMPETENCY = {
     type: 'likert',
     subtitle: 'วันนี้...คุณอยู่ตรงไหนในโลก AI?',
     intro: 'ให้คะแนนตนเองตามความเป็นจริงในแต่ละข้อ ไม่มีคำตอบถูกหรือผิด ผลการประเมินใช้เพื่อวางแผนพัฒนาทักษะด้าน AI ไม่ได้ใช้ประเมินผลงาน',
+    taker: {
+      askType: false,
+      unitLabel: 'ฝ่าย / แผนก',
+      units: ['INT', 'ACF', 'HRS', 'OHS/DCC', 'WHS', 'DBD', 'AMD', 'PJT', 'BCC', 'EST', 'ASM', 'PRO', 'ICT', 'BIM'],
+      unitOther: true
+    },
     scale: { min: 1, max: 5, labels: ['ยังทำไม่ได้', 'ทำได้น้อย', 'ทำได้บางส่วน', 'ทำได้ดี', 'ทำได้ดีมาก'] },
     dimensions: [
       { key: 'literacy', name: 'AI Literacy' },
@@ -60,7 +66,22 @@ export const AI_COMPETENCY = {
   }
 };
 
-export const maxScore = (def) => def.questions.length * def.scale.max;
+// Who-are-you questions of a test (definition.taker; all optional):
+//   askType   false = don't ask employee / candidate (default: ask)
+//   units     a list to pick the department from (default: a free text box)
+//   unitLabel what the department is called, unitOther false = no "อื่นๆ" choice
+export const OTHER_UNIT = '__other';
+export function takerSettings(def) {
+  const t = (def && def.taker) || {};
+  return {
+    askType: t.askType !== false,
+    units: Array.isArray(t.units) && t.units.length ? t.units : null,
+    unitLabel: t.unitLabel || 'ฝ่าย / หน่วยงาน',
+    unitOther: t.unitOther !== false
+  };
+}
+
+export const maxScore =(def) => def.questions.length * def.scale.max;
 export const levelOf = (def, total) => {
   const i = def.levels.findIndex((l) => total >= l.min && total <= l.max);
   return i < 0 ? null : { index: i, ...def.levels[i] };

@@ -1,7 +1,7 @@
 // HRS "แบบทดสอบ" tab: every test with its link, and a summary page per test
 // (who took it, level distribution, dimension and question averages, each person's result).
 import { esc, fmtDateTime } from '../ui.js';
-import { TAKER_TYPES, LEVEL_COLORS, LEVEL_TEXT, levelPill, dimRadar, fmtAvg, resultHTML } from '../assessment.js';
+import { TAKER_TYPES, LEVEL_COLORS, LEVEL_TEXT, levelPill, dimRadar, fmtAvg, resultHTML, takerSettings } from '../assessment.js';
 
 export const testLink = (id) => new URL(`test.html?a=${encodeURIComponent(id)}`, location.href.split('#')[0]).href;
 const spinner = '<div class="loading" style="min-height:200px"><div class="spinner" role="img" aria-label="กำลังโหลด"></div></div>';
@@ -33,24 +33,63 @@ export function testsHTML(t) {
     </section>`).join('')}</div>`;
 }
 
-export function filteredResponses(t) {
-  const q = t.q.trim().toLowerCase();
+export function filteredResponses(t, { unit = true, search = true } = {}) {
+  const q = search ? t.q.trim().toLowerCase() : '';
   return t.rows.filter((r) => (t.who === 'all' || r.takerType === t.who)
+    && (!unit || !t.unit || (r.takerUnit || '') === t.unit)
     && (!q || [r.takerName, r.takerCode, r.takerUnit].some((v) => String(v || '').toLowerCase().includes(q))));
+}
+
+// Departments to filter by: the test's list first, then any typed in under "อื่นๆ".
+function unitsOf(def, rows) {
+  const listed = takerSettings(def).units || [];
+  const extra = [...new Set(rows.map((r) => r.takerUnit).filter((u) => u && !listed.includes(u)))].sort((x, y) => x.localeCompare(y, 'th'));
+  return [...listed, ...extra];
+}
+
+// Number of people and mean total per department, every department in the list (0 if none yet).
+function byUnitHTML(def, rows) {
+  const tk = takerSettings(def);
+  const groups = unitsOf(def, rows).map((u) => {
+    const mine = rows.filter((r) => (r.takerUnit || '') === u);
+    return { u, n: mine.length, avg: mean(mine.map((r) => r.total)), other: !(tk.units || []).includes(u) };
+  });
+  const none = rows.filter((r) => !r.takerUnit).length;
+  if (none) groups.push({ u: 'ไม่ระบุ', n: none, avg: mean(rows.filter((r) => !r.takerUnit).map((r) => r.total)), other: true });
+  const max = rows.length ? rows[0].max : def.questions.length * def.scale.max;
+  return `<section class="panel">
+    <h2>แยกตาม${esc(tk.unitLabel)}</h2>
+    <p class="muted" style="font-size:13px">แถบคือคะแนนเฉลี่ยของ${esc(tk.unitLabel)}นั้น (เต็ม ${max}) · กดชื่อเพื่อดูเฉพาะ${esc(tk.unitLabel)}นั้น</p>
+    <div class="unit-bars">${groups.map((g) => `<div class="hbar${g.n ? '' : ' usage-idle'}">
+      <div style="display:flex;justify-content:space-between;gap:12px">
+        <span>${g.n && g.u !== 'ไม่ระบุ' ? `<button type="button" class="link-btn" data-test-unit-pick="${esc(g.u)}">${esc(g.u)}</button>` : `<strong>${esc(g.u)}</strong>`}${g.other && g.u !== 'ไม่ระบุ' ? ' <span class="muted" style="font-size:12px">(อื่นๆ)</span>' : ''}</span>
+        <span>${g.n} คน · <strong class="mono">${g.avg == null ? '–' : g.avg.toFixed(1)}</strong></span>
+      </div>
+      <div class="hbar-track" aria-hidden="true"><div style="width:${g.avg == null ? 0 : (g.avg / max * 100).toFixed(1)}%;background:#5B3DF5"></div></div>
+    </div>`).join('')}</div>
+  </section>`;
 }
 
 function detailHTML(t) {
   const a = t.list.find((x) => x.id === t.open);
   const def = a.definition;
+  const tk = takerSettings(def);
+  const allRows = filteredResponses(t, { unit: false, search: false });
+  const units = unitsOf(def, t.rows);
   const back = `<div class="usage-bar">
       <button type="button" class="btn btn-sm" data-test-back>← แบบทดสอบทั้งหมด</button>
-      <div class="seg" role="group" aria-label="ผู้ทำแบบทดสอบ">${[['all', 'ทั้งหมด'], ['employee', 'พนักงาน'], ['candidate', 'ผู้สมัคร']].map(([k, l]) => `<button type="button" data-test-who="${k}" aria-pressed="${t.who === k}">${l}</button>`).join('')}</div>
+      ${tk.askType ? `<div class="seg" role="group" aria-label="ผู้ทำแบบทดสอบ">${[['all', 'ทั้งหมด'], ['employee', 'พนักงาน'], ['candidate', 'ผู้สมัคร']].map(([k, l]) => `<button type="button" data-test-who="${k}" aria-pressed="${t.who === k}">${l}</button>`).join('')}</div>` : ''}
+      ${units.length ? `<label class="sr-only" for="test-unit">${esc(tk.unitLabel)}</label>
+      <select id="test-unit" class="input usage-acct" data-test-unit>
+        <option value="">ทุก${esc(tk.unitLabel)}</option>
+        ${units.map((u) => `<option value="${esc(u)}" ${t.unit === u ? 'selected' : ''}>${esc(u)}</option>`).join('')}
+      </select>` : ''}
       <button type="button" class="btn btn-sm" data-test-csv ${t.rows.length ? '' : 'disabled'}>ดาวน์โหลด CSV</button>
     </div>`;
-  const head = `<section class="panel"><h2>${esc(a.title)}</h2><p class="muted">${esc(def.subtitle || '')} · ${def.questions.length} ข้อ · คะแนนเต็ม ${def.questions.length * def.scale.max}</p></section>`;
+  const head = `<section class="panel"><h2>${esc(a.title)}${t.unit ? ` · ${esc(t.unit)}` : ''}</h2><p class="muted">${esc(def.subtitle || '')} · ${def.questions.length} ข้อ · คะแนนเต็ม ${def.questions.length * def.scale.max}</p></section>`;
   if (t.rowsLoading) return back + head + spinner;
-  const rows = filteredResponses({ ...t, q: '' });
-  if (!rows.length) return `${back}${head}<section class="panel"><p class="muted">ยังไม่มีผู้ทำแบบทดสอบ${t.who === 'all' ? '' : 'ในกลุ่มนี้'} ส่งลิงก์ให้ผู้ทำแบบทดสอบได้จากปุ่ม "คัดลอกลิงก์"</p></section>`;
+  const rows = filteredResponses(t, { search: false });
+  if (!rows.length) return `${back}${head}<section class="panel"><p class="muted">ยังไม่มีผู้ทำแบบทดสอบ${t.who === 'all' && !t.unit ? '' : 'ในกลุ่มนี้'} ส่งลิงก์ให้ผู้ทำแบบทดสอบได้จากปุ่ม "คัดลอกลิงก์"</p></section>`;
 
   const totals = rows.map((r) => r.total);
   const avgTotal = mean(totals);
@@ -64,7 +103,7 @@ function detailHTML(t) {
   const list = filteredResponses(t);
 
   const kpis = [
-    { label: 'ผู้ทำแบบทดสอบ', v: rows.length, sub: `พนักงาน ${emp} · ผู้สมัคร ${rows.length - emp}`, bg: '#C8F169', fg: '#111' },
+    { label: 'ผู้ทำแบบทดสอบ', v: rows.length, sub: tk.askType ? `พนักงาน ${emp} · ผู้สมัคร ${rows.length - emp}` : `จาก ${new Set(rows.map((r) => r.takerUnit).filter(Boolean)).size} ${tk.unitLabel}`, bg: '#C8F169', fg: '#111' },
     { label: 'คะแนนเฉลี่ย', v: avgTotal.toFixed(1), sub: `ต่ำสุด ${Math.min(...totals)} · สูงสุด ${Math.max(...totals)} จาก ${rows[0].max}`, bg: '#5B3DF5', fg: '#fff' },
     { label: 'ระดับที่พบมากที่สุด', v: `${counts[topLevel]} คน`, sub: def.levels[topLevel].name, bg: '#FF7A3D', fg: '#111' },
     { label: 'ด้านที่ต้องพัฒนามากที่สุด', v: fmtAvg(ranked[ranked.length - 1].avg), sub: ranked[ranked.length - 1].name, bg: '#8EC5FF', fg: '#111' }
@@ -91,6 +130,7 @@ function detailHTML(t) {
         </div>
       </section>
     </div>
+    ${byUnitHTML(def, allRows)}
     <section class="panel">
       <h2>คะแนนเฉลี่ยรายข้อ</h2>
       ${qAvg.map((q) => `<div class="hbar">
@@ -105,16 +145,16 @@ function detailHTML(t) {
         <input id="test-q" class="input" style="max-width:280px" placeholder="ค้นหาชื่อ รหัส หรือหน่วยงาน" value="${esc(t.q)}" data-test-q>
       </div>
       <div style="overflow-x:auto"><table class="usage-table test-table">
-        <thead><tr><th scope="col">ชื่อ</th><th scope="col">สถานะ</th><th scope="col">รหัส / หน่วยงาน</th><th scope="col">คะแนน</th><th scope="col">ระดับ</th><th scope="col">ส่งเมื่อ</th><th scope="col" aria-label="จัดการ"></th></tr></thead>
+        <thead><tr><th scope="col">ชื่อ</th>${tk.askType ? `<th scope="col">สถานะ</th><th scope="col">รหัส / หน่วยงาน</th>` : `<th scope="col">${esc(tk.unitLabel)}</th>`}<th scope="col">คะแนน</th><th scope="col">ระดับ</th><th scope="col">ส่งเมื่อ</th><th scope="col" aria-label="จัดการ"></th></tr></thead>
         <tbody>${list.map((r) => `<tr>
           <th scope="row"><button type="button" class="link-btn" data-test-resp="${r.id}">${esc(r.takerName)}</button></th>
-          <td>${esc(TAKER_TYPES[r.takerType] || r.takerType)}</td>
-          <td>${esc([r.takerCode, r.takerUnit].filter(Boolean).join(' · ') || '–')}</td>
+          ${tk.askType ? `<td>${esc(TAKER_TYPES[r.takerType] || r.takerType || "–")}</td>` : ""}
+          <td>${esc((tk.askType ? [r.takerCode, r.takerUnit] : [r.takerUnit]).filter(Boolean).join(" · ") || "–")}</td>
           <td class="mono">${r.total} / ${r.max}</td>
           <td>${levelPill(r.level)}</td>
           <td>${esc(fmtDateTime(r.submittedAt))}</td>
           <td><button type="button" class="btn btn-sm" data-test-resp="${r.id}">ดูผล</button> <button type="button" class="btn btn-sm" data-test-del="${r.id}" aria-label="ลบคำตอบของ ${esc(r.takerName)}">ลบ</button></td>
-        </tr>`).join('') || '<tr><td colspan="7" class="muted" style="text-align:left">ไม่พบรายชื่อที่ค้นหา</td></tr>'}</tbody>
+        </tr>`).join('') || `<tr><td colspan="${tk.askType ? 7 : 6}" class="muted" style="text-align:left">ไม่พบรายชื่อที่ค้นหา</td></tr>`}</tbody>
       </table></div>
     </section>`;
 }
@@ -122,17 +162,19 @@ function detailHTML(t) {
 // One person's result, as shown to them, with the level text taken from the test.
 export function responseResultHTML(def, r) {
   const level = r.level ? { ...r.level, meaning: (def.levels[r.level.index] || {}).meaning || '' } : null;
-  return resultHTML(def, { ...r, level }, { heading: `<div class="assess-head"><p class="muted">${esc(TAKER_TYPES[r.takerType] || '')}${r.takerCode ? ` · ${esc(r.takerCode)}` : ''}${r.takerUnit ? ` · ${esc(r.takerUnit)}` : ''} · ส่งเมื่อ ${esc(fmtDateTime(r.submittedAt))}</p></div>` });
+  const who = [TAKER_TYPES[r.takerType], r.takerCode, r.takerUnit, `ส่งเมื่อ ${fmtDateTime(r.submittedAt)}`].filter(Boolean).map(esc).join(' · ');
+  return resultHTML(def, { ...r, level }, { heading: `<div class="assess-head"><p class="muted">${who}</p></div>` });
 }
 
 export function downloadTestCsv(a, rows) {
   const def = a.definition;
   const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const head = ['ส่งเมื่อ', 'ชื่อ-นามสกุล', 'สถานะ', 'รหัสพนักงาน', 'หน่วยงาน / ตำแหน่ง', 'คะแนนรวม', 'คะแนนเต็ม', 'ระดับ',
+  const ask = takerSettings(def).askType;
+  const head = ['ส่งเมื่อ', 'ชื่อ-นามสกุล', ...(ask ? ['สถานะ', 'รหัสพนักงาน', 'หน่วยงาน / ตำแหน่ง'] : [takerSettings(def).unitLabel]), 'คะแนนรวม', 'คะแนนเต็ม', 'ระดับ',
     ...def.dimensions.map((d) => `ด้าน: ${d.name}`), ...def.questions.map((x, i) => `ข้อ ${i + 1}`)];
   const lines = [head.map(q).join(',')];
   rows.forEach((r) => lines.push([
-    new Date(r.submittedAt).toLocaleString('th-TH'), r.takerName, TAKER_TYPES[r.takerType] || r.takerType, r.takerCode, r.takerUnit,
+    new Date(r.submittedAt).toLocaleString('th-TH'), r.takerName, ...(ask ? [TAKER_TYPES[r.takerType] || r.takerType, r.takerCode, r.takerUnit] : [r.takerUnit]),
     r.total, r.max, r.level ? r.level.name : '',
     ...def.dimensions.map((d) => (r.dims.find((x) => x.key === d.key) || {}).avg ?? ''),
     ...def.questions.map((x) => r.answers[x.id] ?? '')
