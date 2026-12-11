@@ -416,6 +416,7 @@ function markLayer() {
   if (!marks.isConnected) document.body.appendChild(marks);
   return marks;
 }
+// A mark centred on (x, y), page coordinates.
 function leaveMark(html, x, y, rotate) {
   const m = document.createElement('div');
   m.className = 'mascot-mark';
@@ -425,18 +426,20 @@ function leaveMark(html, x, y, rotate) {
   markLayer().appendChild(m);
   setTimeout(() => m.remove(), 6000);
 }
-const CLAW = `<svg viewBox="0 0 70 80" class="claw"><g fill="none" stroke-linecap="round">
-  ${[10, 30, 50].map((x, i) => `<path pathLength="1" style="--d:${i * 90}ms" d="M${x} 4 Q ${x + 14} 40 ${x + 4} 76"/>`).join('')}
-</g></svg>`;
+// Three thin claw scratches, pointed at both ends, each drawn top to bottom.
+const CLAW = `<svg viewBox="0 0 24 30" class="claw">${[3, 10, 17].map((x, i) =>
+  `<path style="--d:${i * 70}ms" d="M${x} 1 Q ${x + 5} 14 ${x + 2} 29 Q ${x + 3.6} 14 ${x} 1 Z"/>`).join('')}</svg>`;
 const PRINT = `<svg viewBox="0 0 40 40" class="print"><ellipse cx="20" cy="27" rx="10" ry="8"/><circle cx="8" cy="15" r="4.2"/><circle cx="15.5" cy="8" r="4.2"/><circle cx="24.5" cy="8" r="4.2"/><circle cx="32" cy="15" r="4.2"/></svg>`;
 
-// The point just in front of the cat, a little below it (on the card), in page coordinates.
-function inFront(dx = 0, dy = 0) {
+// Where the raised front paw meets the "glass", in page coordinates: just in front of the
+// paw of the standing-up pose (column 14, row 4 of the picture, mirrored when facing left).
+function pawPoint(dx = 0, dy = 0) {
   const r = el.querySelector('.mascot-body').getBoundingClientRect();
-  return { x: r.left + r.width / 2 + st.facing * r.width * 0.9 + dx + window.scrollX, y: r.bottom + dy + window.scrollY };
+  const px = st.facing > 0 ? 14.5 / 16 : 1.5 / 16;
+  return { x: r.left + r.width * px + st.facing * dx + window.scrollX, y: r.top + r.height * (4.5 / 14) + dy + window.scrollY };
 }
 
-// Scratching: up on its hind legs, three swipes, claw marks appear on the screen.
+// Scratching: up on its hind legs, three swipes; thin claw marks appear right in front of it.
 function scratch() {
   activity((end) => {
     const max = trackWidth();
@@ -446,7 +449,7 @@ function scratch() {
     const swipe = () => {
       if (n >= 3) { after(500, end); return; }
       st.alt = !st.alt; redraw();
-      if (n === 1) { const p = inFront(-35, -10); leaveMark(CLAW, p.x - 35, p.y, rand(-12, 12)); }
+      if (n === 1) { const p = pawPoint(9, 8); leaveMark(CLAW, p.x, p.y, st.facing * rand(8, 18)); }
       n++;
       after(220, () => { st.alt = !st.alt; redraw(); after(200, swipe); });
     };
@@ -454,23 +457,18 @@ function scratch() {
   });
 }
 
-// Tapping: up on its hind legs, it pats the screen and leaves paw prints.
+// Tapping: up on its hind legs, one pat on the glass in front of it leaves one small paw print.
 function tap() {
   activity((end) => {
     const max = trackWidth();
     face(st.x > max / 2 ? -1 : 1);
     st.pose = 'up'; st.alt = false; redraw();
-    const taps = Math.floor(rand(2, 4.99));
-    let n = 0;
-    const one = () => {
-      if (n >= taps) { after(500, end); return; }
+    after(450, () => {
       st.alt = true; redraw();
-      const p = inFront(st.facing * n * 26 - 20, 6 + (n % 2) * 22);
-      leaveMark(PRINT, p.x, p.y, rand(-25, 25) + (st.facing < 0 ? -15 : 15));
-      n++;
-      after(260, () => { st.alt = false; redraw(); after(380, one); });
-    };
-    after(350, one);
+      const p = pawPoint(6, 0);
+      leaveMark(PRINT, p.x, p.y, st.facing * rand(10, 25));
+      after(320, () => { st.alt = false; redraw(); after(700, end); });
+    });
   });
 }
 
