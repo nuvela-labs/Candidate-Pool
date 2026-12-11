@@ -11,7 +11,7 @@ import { CONFIG } from '../config.js';
 import { openInterviewForm, showInterviewDetail, openCancelInterview } from '../interview.js';
 import { calendarHTML, monthStart, shiftMonth } from '../calendar.js';
 import { usageHTML, usageSince, downloadUsageCsv } from './usage.js';
-import { ivlogHTML, newIvState, ivRange, ivClampDay, ivSyncDates, ivRangeOk, downloadIvCsv } from './ivlog.js';
+import { ivlogHTML, newIvState, ivRange, ivSetPart, ivRangeOk, downloadIvCsv } from './ivlog.js';
 import { testsHTML, testLink, filteredResponses, pickedResponses, compareHTML, COMPARE_MIN, COMPARE_MAX, responseResultHTML, downloadTestCsv } from './tests.js';
 import { openCompare } from '../compare.js';
 import { bellHTML, openNotifications, watchNotifications } from '../notify.js';
@@ -958,15 +958,9 @@ export function mountAdmin(root, { store, session, signOut, onCleanup }) {
     if (el.dataset.selAll !== undefined) { visibleRows().forEach((c) => (el.checked ? st.sel.add(c.id) : st.sel.delete(c.id))); return render(); }
     if (el.dataset.bulkMove !== undefined) { return el.value ? bulkMove(el.value) : undefined; }
     if (el.dataset.usageAcct !== undefined) { st.usage.acct = el.value; return render(); }
-    if (el.dataset.iv) {
-      const k = el.dataset.iv, h = st.iv;
-      if (k === 'action' || k === 'unit') { h[k] = el.value; return render(); }
-      if (k === 'from' || k === 'to') {
-        h[k] = el.value; h.custom = true;
-        if (h.from) { const y = Number(h.from.slice(0, 4)); if (y) h.y = y; }
-        return ivRangeOk(h) ? loadIv() : render();
-      }
-      h[k] = Number(el.value); h.custom = false; ivClampDay(h); ivSyncDates(h);
+    if (el.dataset.iv) { st.iv[el.dataset.iv] = el.value; return render(); }   // กิจกรรม / แผนก
+    if (el.dataset.ivPart) {   // ตั้งแต่ / ถึง: ปี / เดือน / วันที่
+      ivSetPart(st.iv, el.dataset.ivSide, el.dataset.ivPart, Number(el.value));
       return loadIv();
     }
     if (el.dataset.testUnit !== undefined) { st.tests.unit = el.value; st.tests.sel.clear(); return render(); }
