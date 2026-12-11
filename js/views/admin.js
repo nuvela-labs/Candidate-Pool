@@ -11,6 +11,7 @@ import { CONFIG } from '../config.js';
 import { openInterviewForm, showInterviewDetail } from '../interview.js';
 import { calendarHTML, monthStart, shiftMonth } from '../calendar.js';
 import { usageHTML, usageSince, downloadUsageCsv } from './usage.js';
+import { testsHTML, testLink, filteredResponses, responseResultHTML, downloadTestCsv } from './tests.js';
 import { openCompare } from '../compare.js';
 import { bellHTML, openNotifications, watchNotifications } from '../notify.js';
 import { openProfile } from '../profile.js';
@@ -21,9 +22,11 @@ const TABS = [
   { key: 'pool', label: 'ผู้สมัครทั้งหมด', dot: '#FF7A3D', shape: '12px 12px 0 0' },
   { key: 'calendar', label: 'ปฏิทินสัมภาษณ์', dot: '#FFB3D1', shape: '0 0 0 12px' },
   { key: 'usage', label: 'การใช้งาน', dot: '#FFD84D', shape: '0 12px 0 12px' },
+  { key: 'tests', label: 'แบบทดสอบ', dot: '#5B3DF5', shape: '12px 0 12px 0' },
   { key: 'users', label: 'ผู้ใช้และสิทธิ์', dot: '#8EC5FF', shape: '3px' }
 ];
 const HEAD = {
+  tests: ['แบบทดสอบ', 'ส่งลิงก์ให้พนักงานหรือผู้สมัครทำแบบทดสอบโดยไม่ต้องเข้าสู่ระบบ ผลเปิดให้เฉพาะ HRS ดูสรุปแยกตามแบบทดสอบ'],
   usage: ['การใช้งานระบบ', 'แต่ละบัญชีเข้ามาใช้งานกี่ครั้งและทำอะไรบ้าง เช่น เลือกผู้สมัครเข้า Pool นัดสัมภาษณ์ และเปรียบเทียบผู้สมัคร'],
   overview: ['ภาพรวมระบบ', 'สรุปผู้สมัครทุก Pool และคำขอนัดสัมภาษณ์ที่รอยืนยัน'],
   pool: ['ผู้สมัครทั้งหมด', `ในฐานะ ${HRS} คุณส่งผู้สมัครเข้า Pool ของทุกแผนก ดึงกลับ Candidate Pool จัดนัด และแก้ไขสถานะได้ทุกรายการ`],
@@ -52,8 +55,38 @@ export function mountAdmin(root, { store, session, signOut, onCleanup }) {
     tab: 'overview', list: [], users: [], notifs: [], loc: 'all', q: '', loading: true, error: '',
     animate: true, month: monthStart(), f: newFilterState(),
     sel: new Set(), // candidate ids ticked on ผู้สมัครทั้งหมด, for bulk actions
-    usage: { mode: 'all', days: 30, acct: '', events: [], loading: true, error: '' } // การใช้งาน tab
+    usage: { mode: 'all', days: 30, acct: '', events: [], loading: true, error: '' }, // การใช้งาน tab
+    tests: { list: [], loading: true, error: '', open: null, rows: [], rowsLoading: false, who: 'all', q: '' } // แบบทดสอบ tab
   };
+
+  // แบบทดสอบ tab: the tests (with answer counts), and the answers of the one being viewed.
+  async function loadTests() {
+    const t = st.tests;
+    t.loading = true; render();
+    try { t.list = await store.listAssessments(); t.error = ''; }
+    catch (e) { t.list = []; t.error = `${errorMessage(e)} (ถ้าเพิ่งเปิดใช้ ต้องรัน supabase/015_assessments.sql ก่อน)`; }
+    t.loading = false;
+    if (t.open && t.list.some((a) => a.id === t.open)) return loadResponses();
+    t.open = null;
+    if (st.tab === 'tests') render();
+  }
+  function testResult(r) {
+    const a = st.tests.list.find((x) => x.id === r.assessmentId) || st.tests.list.find((x) => x.id === st.tests.open);
+    openModal(`
+      <div class="modal-head">
+        <h2 id="modal-title">ผลการประเมินของ ${esc(r.takerName)}</h2>
+        <button type="button" class="icon-btn" data-close aria-label="ปิด">${ICONS.close}</button>
+      </div>
+      ${responseResultHTML(a.definition, r)}`, null, { wide: true });
+  }
+  async function loadResponses() {
+    const t = st.tests;
+    t.rowsLoading = true; render();
+    try { t.rows = await store.listAssessmentResponses(t.open); }
+    catch (e) { t.rows = []; toast(errorMessage(e)); }
+    t.rowsLoading = false;
+    if (st.tab === 'tests') render();
+  }
 
   // การใช้งาน tab: the usage log for the chosen period, loaded when the tab opens.
   async function loadUsage() {
@@ -388,7 +421,7 @@ export function mountAdmin(root, { store, session, signOut, onCleanup }) {
           ${st.loading ? '<div class="loading" style="min-height:200px"><div class="spinner" role="img" aria-label="กำลังโหลด"></div></div>'
             : st.tab === 'overview' ? overview() : st.tab === 'pool' ? pool()
             : st.tab === 'calendar' ? calendarHTML(st.month, st.list, { showUnit: true })
-            : st.tab === 'usage' ? usageHTML(st.usage) : users()}
+            : st.tab === 'usage' ? usageHTML(st.usage) : st.tab === 'tests' ? testsHTML(st.tests) : users()}
         </div>
       </main>
     </div>`;
@@ -771,14 +804,37 @@ export function mountAdmin(root, { store, session, signOut, onCleanup }) {
       }
       return;
     }
-    if ((el = t('[data-tab]'))) { st.tab = el.dataset.tab; st.animate = true; render(); if (st.tab === 'usage') loadUsage(); return; }
+    if ((el = t('[data-tab]'))) { st.tab = el.dataset.tab; st.animate = true; render(); if (st.tab === 'usage') loadUsage(); if (st.tab === 'tests') loadTests(); return; }
     if ((el = t('[data-usage-days]'))) { st.usage.days = Number(el.dataset.usageDays); return loadUsage(); }
     if ((el = t('[data-usage-mode]'))) { st.usage.mode = el.dataset.usageMode; return render(); }
     if ((el = t('[data-usage-csv]'))) {
       const u = st.usage;
       return downloadUsageCsv(u.acct ? u.events.filter((e) => (e.role === 'admin' ? HRS : e.unit) === u.acct) : u.events, u.days);
     }
-    if ((el = t('[data-refresh]'))) { if (st.tab === 'usage') loadUsage(); return reload({ animate: true }); }
+    if ((el = t('[data-refresh]'))) { if (st.tab === 'usage') loadUsage(); if (st.tab === 'tests') loadTests(); return reload({ animate: true }); }
+    if ((el = t('[data-test-open]'))) { Object.assign(st.tests, { open: el.dataset.testOpen, who: 'all', q: '', rows: [] }); st.animate = true; window.scrollTo(0, 0); return loadResponses(); }
+    if ((el = t('[data-test-back]'))) { st.tests.open = null; st.animate = true; return render(); }
+    if ((el = t('[data-test-who]'))) { st.tests.who = el.dataset.testWho; return render(); }
+    if ((el = t('[data-test-copy]'))) {
+      const link = testLink(el.dataset.testCopy);
+      try { await navigator.clipboard.writeText(link); toast('คัดลอกลิงก์แบบทดสอบแล้ว'); } catch (ex) { prompt('คัดลอกลิงก์นี้', link); }
+      return;
+    }
+    if ((el = t('[data-test-toggle]'))) {
+      const a = st.tests.list.find((x) => x.id === el.dataset.testToggle);
+      try { await store.setAssessmentOpen(a.id, !a.open); a.open = !a.open; toast(a.open ? 'เปิดรับคำตอบแล้ว' : 'ปิดรับคำตอบแล้ว'); render(); } catch (ex) { toast(errorMessage(ex)); }
+      return;
+    }
+    if ((el = t('[data-test-csv]'))) { const a = st.tests.list.find((x) => x.id === st.tests.open); return downloadTestCsv(a, filteredResponses(st.tests)); }
+    if ((el = t('[data-test-resp]'))) { const r = st.tests.rows.find((x) => String(x.id) === el.dataset.testResp); if (r) testResult(r); return; }
+    if ((el = t('[data-test-del]'))) {
+      const r = st.tests.rows.find((x) => String(x.id) === el.dataset.testDel);
+      if (!r) return;
+      const ok = await confirmDialog({ title: `ลบคำตอบของ ${r.takerName}?`, body: 'คำตอบและผลการประเมินนี้จะถูกลบถาวรและกู้คืนไม่ได้', confirm: 'ลบถาวร', danger: true });
+      if (!ok) return;
+      try { await store.deleteAssessmentResponse(r.id); st.tests.rows = st.tests.rows.filter((x) => x !== r); const a = st.tests.list.find((x) => x.id === st.tests.open); if (a) a.count = Math.max(0, a.count - 1); toast('ลบคำตอบแล้ว'); render(); } catch (ex) { toast(errorMessage(ex)); }
+      return;
+    }
     if ((el = t('[data-loc]'))) { st.loc = el.dataset.loc; return render(); }
     if ((el = t('[data-cal]'))) {
       const a = el.dataset.cal;
@@ -834,6 +890,7 @@ export function mountAdmin(root, { store, session, signOut, onCleanup }) {
     if (el.dataset.selAll !== undefined) { visibleRows().forEach((c) => (el.checked ? st.sel.add(c.id) : st.sel.delete(c.id))); return render(); }
     if (el.dataset.bulkMove !== undefined) { return el.value ? bulkMove(el.value) : undefined; }
     if (el.dataset.usageAcct !== undefined) { st.usage.acct = el.value; return render(); }
+    if (el.dataset.testQ !== undefined) { st.tests.q = el.value; render(); const back = root.querySelector('#test-q'); if (back) { back.focus(); back.setSelectionRange(back.value.length, back.value.length); } return; }
     if (updateFilter(st.f, el)) {
       render();
       const back = root.querySelector('#' + el.id);

@@ -1,0 +1,144 @@
+// HRS "แบบทดสอบ" tab: every test with its link, and a summary page per test
+// (who took it, level distribution, dimension and question averages, each person's result).
+import { esc, fmtDateTime } from '../ui.js';
+import { TAKER_TYPES, LEVEL_COLORS, LEVEL_TEXT, levelPill, dimRadar, fmtAvg, resultHTML } from '../assessment.js';
+
+export const testLink = (id) => new URL(`test.html?a=${encodeURIComponent(id)}`, location.href.split('#')[0]).href;
+const spinner = '<div class="loading" style="min-height:200px"><div class="spinner" role="img" aria-label="กำลังโหลด"></div></div>';
+const mean = (xs) => (xs.length ? xs.reduce((s, v) => s + v, 0) / xs.length : null);
+
+export function testsHTML(t) {
+  if (t.loading) return spinner;
+  if (t.error) return `<div class="error-box" role="alert">${esc(t.error)}</div>`;
+  if (t.open) return detailHTML(t);
+  if (!t.list.length) return '<section class="panel"><p class="muted">ยังไม่มีแบบทดสอบ</p></section>';
+  return `<div class="panels">${t.list.map((a) => `
+    <section class="panel test-card">
+      <div class="test-card-head">
+        <h2>${esc(a.title)}</h2>
+        <span class="pill" style="${a.open ? 'background:#E8FBC4;color:#2E4A00' : 'background:#ECEBE7;color:#3D3C38'}">${a.open ? 'เปิดรับคำตอบ' : 'ปิดรับคำตอบ'}</span>
+      </div>
+      <p class="muted">${esc(a.definition.subtitle || '')} · ${a.definition.questions.length} ข้อ</p>
+      <div class="test-card-stats">
+        <div><strong>${a.count}</strong><span>คนทำแล้ว</span></div>
+        <div><strong>${a.lastAt ? esc(fmtDateTime(a.lastAt)) : '–'}</strong><span>ส่งล่าสุด</span></div>
+      </div>
+      <div class="test-link"><code>${esc(testLink(a.id))}</code></div>
+      <div class="test-card-actions">
+        <button type="button" class="btn btn-dark btn-sm" data-test-open="${esc(a.id)}">ดูสรุปผล</button>
+        <button type="button" class="btn btn-sm" data-test-copy="${esc(a.id)}">คัดลอกลิงก์</button>
+        <a class="btn btn-sm" href="${esc(testLink(a.id))}" target="_blank" rel="noopener">เปิดหน้าแบบทดสอบ</a>
+        <button type="button" class="btn btn-sm" data-test-toggle="${esc(a.id)}">${a.open ? 'ปิดรับคำตอบ' : 'เปิดรับคำตอบ'}</button>
+      </div>
+    </section>`).join('')}</div>`;
+}
+
+export function filteredResponses(t) {
+  const q = t.q.trim().toLowerCase();
+  return t.rows.filter((r) => (t.who === 'all' || r.takerType === t.who)
+    && (!q || [r.takerName, r.takerCode, r.takerUnit].some((v) => String(v || '').toLowerCase().includes(q))));
+}
+
+function detailHTML(t) {
+  const a = t.list.find((x) => x.id === t.open);
+  const def = a.definition;
+  const back = `<div class="usage-bar">
+      <button type="button" class="btn btn-sm" data-test-back>← แบบทดสอบทั้งหมด</button>
+      <div class="seg" role="group" aria-label="ผู้ทำแบบทดสอบ">${[['all', 'ทั้งหมด'], ['employee', 'พนักงาน'], ['candidate', 'ผู้สมัคร']].map(([k, l]) => `<button type="button" data-test-who="${k}" aria-pressed="${t.who === k}">${l}</button>`).join('')}</div>
+      <button type="button" class="btn btn-sm" data-test-csv ${t.rows.length ? '' : 'disabled'}>ดาวน์โหลด CSV</button>
+    </div>`;
+  const head = `<section class="panel"><h2>${esc(a.title)}</h2><p class="muted">${esc(def.subtitle || '')} · ${def.questions.length} ข้อ · คะแนนเต็ม ${def.questions.length * def.scale.max}</p></section>`;
+  if (t.rowsLoading) return back + head + spinner;
+  const rows = filteredResponses({ ...t, q: '' });
+  if (!rows.length) return `${back}${head}<section class="panel"><p class="muted">ยังไม่มีผู้ทำแบบทดสอบ${t.who === 'all' ? '' : 'ในกลุ่มนี้'} ส่งลิงก์ให้ผู้ทำแบบทดสอบได้จากปุ่ม "คัดลอกลิงก์"</p></section>`;
+
+  const totals = rows.map((r) => r.total);
+  const avgTotal = mean(totals);
+  const counts = def.levels.map((_, i) => rows.filter((r) => r.level && r.level.index === i).length);
+  const topLevel = counts.indexOf(Math.max(...counts));
+  const dimAvg = def.dimensions.map((d) => ({ ...d, avg: mean(rows.map((r) => (r.dims.find((x) => x.key === d.key) || {}).avg).filter((v) => v != null)) }));
+  const qAvg = def.questions.map((q, i) => ({ n: i + 1, text: q.text, avg: mean(rows.map((r) => Number(r.answers[q.id])).filter(Boolean)) }));
+  const emp = rows.filter((r) => r.takerType === 'employee').length;
+  const maxCount = Math.max(1, ...counts);
+  const ranked = dimAvg.filter((d) => d.avg != null).slice().sort((x, y) => y.avg - x.avg);
+  const list = filteredResponses(t);
+
+  const kpis = [
+    { label: 'ผู้ทำแบบทดสอบ', v: rows.length, sub: `พนักงาน ${emp} · ผู้สมัคร ${rows.length - emp}`, bg: '#C8F169', fg: '#111' },
+    { label: 'คะแนนเฉลี่ย', v: avgTotal.toFixed(1), sub: `ต่ำสุด ${Math.min(...totals)} · สูงสุด ${Math.max(...totals)} จาก ${rows[0].max}`, bg: '#5B3DF5', fg: '#fff' },
+    { label: 'ระดับที่พบมากที่สุด', v: `${counts[topLevel]} คน`, sub: def.levels[topLevel].name, bg: '#FF7A3D', fg: '#111' },
+    { label: 'ด้านที่ต้องพัฒนามากที่สุด', v: fmtAvg(ranked[ranked.length - 1].avg), sub: ranked[ranked.length - 1].name, bg: '#8EC5FF', fg: '#111' }
+  ];
+
+  return `${back}${head}
+    <section class="kpis" aria-label="ตัวเลขสรุปแบบทดสอบ">
+      ${kpis.map((k) => `<div class="kpi" style="background:${k.bg};color:${k.fg}"><span class="kpi-label">${esc(k.label)}</span><span class="kpi-value">${esc(k.v)}</span><span class="kpi-sub">${esc(k.sub)}</span></div>`).join('')}
+    </section>
+    <div class="panels">
+      <section class="panel">
+        <h2>จำนวนคนในแต่ละระดับ</h2>
+        ${def.levels.map((l, i) => `<div class="hbar">
+          <div style="display:flex;justify-content:space-between;gap:12px"><span style="font-weight:600">${esc(l.name)} <span class="muted" style="font-weight:400">(${l.min}–${l.max})</span></span><strong>${counts[i]} คน · ${Math.round(counts[i] / rows.length * 100)}%</strong></div>
+          <div class="hbar-track" aria-hidden="true"><div style="width:${(counts[i] / maxCount * 100).toFixed(1)}%;background:${i === 0 ? '#B9B6AD' : LEVEL_COLORS[i]};${i === 4 ? '' : `box-shadow:inset 0 0 0 1px ${LEVEL_TEXT[i]}22`}"></div></div>
+        </div>`).join('')}
+      </section>
+      <section class="panel">
+        <h2>คะแนนเฉลี่ยรายด้าน (1–5)</h2>
+        ${dimRadar(dimAvg, [{ values: dimAvg.map((d) => d.avg), color: '#5B3DF5' }], { label: 'คะแนนเฉลี่ยรายด้านของกลุ่ม' })}
+        <div class="assess-notes">
+          <div><span class="assess-note-tag good">จุดแข็งของกลุ่ม</span>${ranked.slice(0, 2).map((d) => `${esc(d.name)} (${fmtAvg(d.avg)})`).join(', ')}</div>
+          <div><span class="assess-note-tag grow">ควรพัฒนา</span>${ranked.slice(-2).reverse().map((d) => `${esc(d.name)} (${fmtAvg(d.avg)})`).join(', ')}</div>
+        </div>
+      </section>
+    </div>
+    <section class="panel">
+      <h2>คะแนนเฉลี่ยรายข้อ</h2>
+      ${qAvg.map((q) => `<div class="hbar">
+        <div style="display:flex;justify-content:space-between;gap:12px"><span><span class="mono" style="font-weight:600">${q.n}.</span> ${esc(q.text)}</span><strong class="mono">${fmtAvg(q.avg)}</strong></div>
+        <div class="hbar-track" aria-hidden="true"><div style="width:${((q.avg || 0) / def.scale.max * 100).toFixed(1)}%;background:${q.avg < 2.5 ? '#FF7A3D' : q.avg >= 4 ? '#7FB800' : '#5B3DF5'}"></div></div>
+      </div>`).join('')}
+    </section>
+    <section class="panel">
+      <div class="test-card-head">
+        <h2>รายชื่อผู้ทำแบบทดสอบ (${list.length})</h2>
+        <label class="sr-only" for="test-q">ค้นหา</label>
+        <input id="test-q" class="input" style="max-width:280px" placeholder="ค้นหาชื่อ รหัส หรือหน่วยงาน" value="${esc(t.q)}" data-test-q>
+      </div>
+      <div style="overflow-x:auto"><table class="usage-table test-table">
+        <thead><tr><th scope="col">ชื่อ</th><th scope="col">สถานะ</th><th scope="col">รหัส / หน่วยงาน</th><th scope="col">คะแนน</th><th scope="col">ระดับ</th><th scope="col">ส่งเมื่อ</th><th scope="col" aria-label="จัดการ"></th></tr></thead>
+        <tbody>${list.map((r) => `<tr>
+          <th scope="row"><button type="button" class="link-btn" data-test-resp="${r.id}">${esc(r.takerName)}</button></th>
+          <td>${esc(TAKER_TYPES[r.takerType] || r.takerType)}</td>
+          <td>${esc([r.takerCode, r.takerUnit].filter(Boolean).join(' · ') || '–')}</td>
+          <td class="mono">${r.total} / ${r.max}</td>
+          <td>${levelPill(r.level)}</td>
+          <td>${esc(fmtDateTime(r.submittedAt))}</td>
+          <td><button type="button" class="btn btn-sm" data-test-resp="${r.id}">ดูผล</button> <button type="button" class="btn btn-sm" data-test-del="${r.id}" aria-label="ลบคำตอบของ ${esc(r.takerName)}">ลบ</button></td>
+        </tr>`).join('') || '<tr><td colspan="7" class="muted" style="text-align:left">ไม่พบรายชื่อที่ค้นหา</td></tr>'}</tbody>
+      </table></div>
+    </section>`;
+}
+
+// One person's result, as shown to them, with the level text taken from the test.
+export function responseResultHTML(def, r) {
+  const level = r.level ? { ...r.level, meaning: (def.levels[r.level.index] || {}).meaning || '' } : null;
+  return resultHTML(def, { ...r, level }, { heading: `<div class="assess-head"><p class="muted">${esc(TAKER_TYPES[r.takerType] || '')}${r.takerCode ? ` · ${esc(r.takerCode)}` : ''}${r.takerUnit ? ` · ${esc(r.takerUnit)}` : ''} · ส่งเมื่อ ${esc(fmtDateTime(r.submittedAt))}</p></div>` });
+}
+
+export function downloadTestCsv(a, rows) {
+  const def = a.definition;
+  const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const head = ['ส่งเมื่อ', 'ชื่อ-นามสกุล', 'สถานะ', 'รหัสพนักงาน', 'หน่วยงาน / ตำแหน่ง', 'คะแนนรวม', 'คะแนนเต็ม', 'ระดับ',
+    ...def.dimensions.map((d) => `ด้าน: ${d.name}`), ...def.questions.map((x, i) => `ข้อ ${i + 1}`)];
+  const lines = [head.map(q).join(',')];
+  rows.forEach((r) => lines.push([
+    new Date(r.submittedAt).toLocaleString('th-TH'), r.takerName, TAKER_TYPES[r.takerType] || r.takerType, r.takerCode, r.takerUnit,
+    r.total, r.max, r.level ? r.level.name : '',
+    ...def.dimensions.map((d) => (r.dims.find((x) => x.key === d.key) || {}).avg ?? ''),
+    ...def.questions.map((x) => r.answers[x.id] ?? '')
+  ].map(q).join(',')));
+  const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `${a.id}-results.csv` });
+  document.body.appendChild(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}

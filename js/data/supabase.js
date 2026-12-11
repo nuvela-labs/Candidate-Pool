@@ -86,6 +86,8 @@ const CLEAR_INTERVIEW_ROW = {
 };
 
 const check = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
+// An assessment result from the database (assessment_result): already in the shape the pages use.
+const toResult = (r) => (r && typeof r === "object" ? r : null);
 
 // Candidates already downloaded by this account, kept between page reloads of the list.
 const SYNC_OVERLAP_MS = 60000;
@@ -347,6 +349,56 @@ export const supabaseStore = {
     const c = await sb();
     check(await c.from('usage_events').insert({ action, candidate_id: candidateId, meta }));
   },
+  // ---- แบบทดสอบ: the public test page (no sign-in; supabase/015_assessments.sql) ----
+  async assessmentPublic(id) {
+    const c = await sb();
+    return check(await c.rpc('assessment_public', { p_id: id }));
+  },
+  async assessmentSubmit(id, taker, answers) {
+    const c = await sb();
+    return toResult(check(await c.rpc('assessment_submit', { p_id: id, p_taker: taker, p_answers: answers })));
+  },
+  async assessmentResult(token) {
+    const c = await sb();
+    return toResult(check(await c.rpc('assessment_result', { p_token: token })));
+  },
+  // ---- แบบทดสอบ: HRS ----
+  async listAssessments() {
+    const c = await sb();
+    const rows = check(await c.from('assessments').select('id, title, definition, is_open, created_at, assessment_responses(count)').order('created_at'));
+    const last = check(await c.from('assessment_responses').select('assessment_id, submitted_at').order('submitted_at', { ascending: false }).limit(1000));
+    return rows.map((a) => ({
+      id: a.id, title: a.title, definition: a.definition, open: a.is_open, createdAt: a.created_at,
+      count: (a.assessment_responses && a.assessment_responses[0] && a.assessment_responses[0].count) || 0,
+      lastAt: (last.find((r) => r.assessment_id === a.id) || {}).submitted_at || null
+    }));
+  },
+  async listAssessmentResponses(id) {
+    const c = await sb();
+    const out = [];
+    for (let from = 0; from < 20000; from += 1000) {
+      const rows = check(await c.from('assessment_responses')
+        .select('id, assessment_id, taker_name, taker_type, taker_code, taker_unit, answers, total, max_score, level_index, level_name, dims, submitted_at')
+        .eq('assessment_id', id).order('submitted_at', { ascending: false }).range(from, from + 999));
+      out.push(...rows.map((r) => ({
+        id: r.id, assessmentId: r.assessment_id, takerName: r.taker_name, takerType: r.taker_type,
+        takerCode: r.taker_code || '', takerUnit: r.taker_unit || '', answers: r.answers || {},
+        total: r.total, max: r.max_score, level: { index: r.level_index, name: r.level_name }, dims: r.dims || [],
+        submittedAt: r.submitted_at
+      })));
+      if (rows.length < 1000) break;
+    }
+    return out;
+  },
+  async setAssessmentOpen(id, open) {
+    const c = await sb();
+    check(await c.from('assessments').update({ is_open: !!open }).eq('id', id).select('id'));
+  },
+  async deleteAssessmentResponse(rid) {
+    const c = await sb();
+    check(await c.from('assessment_responses').delete().eq('id', rid));
+  },
+
   async listEvents({ since } = {}) {
     const c = await sb();
     const out = [];

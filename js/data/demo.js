@@ -4,6 +4,7 @@ import { SEED_CANDIDATES, SEED_USERS } from './seed.js';
 import { POOL, UNITS, HRS, MODE_LABEL, candScore } from '../ui.js';
 import * as rules from './rules.js';
 import { CONFIG } from '../config.js';
+import { AI_COMPETENCY, scoreLikert } from '../assessment.js';
 
 const KEY = 'candidate-pool-demo-v3';
 const SESSION_KEY = 'candidate-pool-demo-session';
@@ -42,6 +43,36 @@ function sampleEvents() {
   }
   return out.sort((a, b) => (a.at < b.at ? 1 : -1)).map((e, i) => ({ id: i + 1, ...e }));
 }
+// Sample answer sheets for the AI Competency test, so the "แบบทดสอบ" tab has something to show.
+function sampleResponses() {
+  let seed = 11;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const def = AI_COMPETENCY.definition;
+  const units = ["ฝ่ายโครงการ", "ฝ่ายบัญชีและการเงิน", "ฝ่ายทรัพยากรบุคคล", "ฝ่ายเทคโนโลยีสารสนเทศ"];
+  const first = ["สมชาย", "สุนิสา", "ธนพล", "วรรณา", "กิตติ", "พิมพ์ชนก", "ณัฐวุฒิ", "อรุณี", "ปกรณ์", "ศิริพร", "จิรายุ", "มณีรัตน์", "ชยพล", "กมลวรรณ"];
+  const last = ["ใจดี", "ทองคำ", "ศรีสุข", "มั่นคง", "แก้วมณี", "บุญมา", "รุ่งเรือง"];
+  const out = [];
+  for (let i = 0; i < 26; i++) {
+    const cand = i % 6 === 5;
+    const base = 1.6 + rnd() * 3.2 + (units[i % 4] === "ฝ่ายเทคโนโลยีสารสนเทศ" ? 0.6 : 0);
+    const answers = {};
+    def.questions.forEach((q) => {
+      const tilt = q.dim === "ethics" ? -0.7 : q.dim === "mindset" ? 0.5 : 0;
+      answers[q.id] = Math.max(1, Math.min(5, Math.round(base + tilt + (rnd() - 0.5) * 1.6)));
+    });
+    const r = scoreLikert(def, answers);
+    out.push({
+      id: i + 1, assessmentId: AI_COMPETENCY.id, token: `demo-${i + 1}`,
+      takerName: `${first[i % first.length]} ${last[(i * 3) % last.length]}`,
+      takerType: cand ? "candidate" : "employee", takerCode: cand ? "" : `EMP${String(1040 + i * 7).padStart(5, "0")}`,
+      takerUnit: cand ? "" : units[i % 4],
+      submittedAt: new Date(Date.now() - (26 - i) * 0.7 * 86400000 - rnd() * 3600000).toISOString(),
+      ...r
+    });
+  }
+  return out.reverse();
+}
+
 // Spread "entered the system" over the past weeks so a few sample rows show "New".
 const fresh = () => ({
   candidates: structuredClone(SEED_CANDIDATES).map((c, i) => ({
@@ -52,6 +83,8 @@ const fresh = () => ({
   divisions: structuredClone(CONFIG.divisions),
   notifications: [],
   events: sampleEvents(),
+  assessments: [{ ...structuredClone(AI_COMPETENCY), open: true, createdAt: new Date().toISOString() }],
+  responses: sampleResponses(),
   nextNotif: 1
 });
 function load() {
@@ -61,6 +94,7 @@ function load() {
       const d = JSON.parse(raw);
       if (!d.divisions) d.divisions = structuredClone(CONFIG.divisions);
       if (!d.events) d.events = sampleEvents();
+      if (!d.assessments) { d.assessments = [{ ...structuredClone(AI_COMPETENCY), open: true, createdAt: new Date().toISOString() }]; d.responses = sampleResponses(); }
       return d;
     }
   } catch (e) { /* storage blocked: fall through to fresh data */ }
@@ -335,6 +369,58 @@ export const demoStore = {
   async listEvents({ since } = {}) {
     requireSession('admin');
     return db.events.filter((e) => !since || e.at >= since);
+  },
+  // ---- แบบทดสอบ: the public test page (no sign-in) ----
+  async assessmentPublic(id) {
+    const a = db.assessments.find((x) => x.id === id);
+    return a ? { id: a.id, title: a.title, open: a.open, definition: structuredClone(a.definition) } : null;
+  },
+  async assessmentSubmit(id, taker, answers) {
+    const a = db.assessments.find((x) => x.id === id);
+    if (!a) throw new Error('ไม่พบแบบทดสอบนี้');
+    if (!a.open) throw new Error('แบบทดสอบนี้ปิดรับคำตอบแล้ว');
+    const name = String(taker.name || '').trim();
+    if (!name) throw new Error('กรุณากรอกชื่อ-นามสกุล');
+    if (!['employee', 'candidate'].includes(taker.type)) throw new Error('กรุณาเลือกสถานะผู้ทำแบบทดสอบ');
+    const r = scoreLikert(a.definition, answers);
+    const row = {
+      id: (db.responses[0] ? db.responses[0].id : 0) + 1, assessmentId: id,
+      token: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()),
+      takerName: name, takerType: taker.type, takerCode: String(taker.code || '').trim(), takerUnit: String(taker.unit || '').trim(),
+      submittedAt: new Date().toISOString(), ...r
+    };
+    db.responses.unshift(row);
+    save();
+    return this.assessmentResult(row.token);
+  },
+  async assessmentResult(token) {
+    const r = db.responses.find((x) => x.token === token);
+    if (!r) return null;
+    const a = db.assessments.find((x) => x.id === r.assessmentId);
+    return { token: r.token, assessmentId: a.id, title: a.title, definition: structuredClone(a.definition), takerName: r.takerName,
+      takerType: r.takerType, submittedAt: r.submittedAt, total: r.total, max: r.max, dims: r.dims, level: r.level };
+  },
+  // ---- แบบทดสอบ: HRS ----
+  async listAssessments() {
+    requireSession('admin');
+    return db.assessments.map((a) => {
+      const rs = db.responses.filter((r) => r.assessmentId === a.id);
+      return { ...structuredClone(a), count: rs.length, lastAt: rs.length ? rs[0].submittedAt : null };
+    });
+  },
+  async listAssessmentResponses(id) {
+    requireSession('admin');
+    return structuredClone(db.responses.filter((r) => r.assessmentId === id));
+  },
+  async setAssessmentOpen(id, open) {
+    requireSession('admin');
+    db.assessments = db.assessments.map((a) => (a.id === id ? { ...a, open: !!open } : a));
+    save();
+  },
+  async deleteAssessmentResponse(rid) {
+    requireSession('admin');
+    db.responses = db.responses.filter((r) => r.id !== rid);
+    save();
   },
   async resetDemoData() { db = fresh(); save(); }
 };
