@@ -94,6 +94,8 @@ function load() {
       const d = JSON.parse(raw);
       if (!d.divisions) d.divisions = structuredClone(CONFIG.divisions);
       if (!d.events) d.events = sampleEvents();
+      // Admin notifications saved before the inbox was renamed.
+      (d.notifications || []).forEach((n) => { if (n.recipient === 'HRS' && /^interview_(requested|cancelled)$/.test(n.kind)) n.recipient = '#admin'; });
       if (!d.assessments) { d.assessments = [{ ...structuredClone(AI_COMPETENCY), open: true, createdAt: new Date().toISOString() }]; d.responses = sampleResponses(); }
       // Keep the demo test in step with js/assessment.js (wording, department list).
       d.assessments = d.assessments.map((a) => (a.id === AI_COMPETENCY.id ? { ...a, title: AI_COMPETENCY.title, definition: structuredClone(AI_COMPETENCY.definition) } : a));
@@ -130,7 +132,8 @@ function put(next) {
   save();
   return next;
 }
-// recipient: 'HRS' or a unit code.
+// recipient: ADMIN_INBOX or a unit code. '#admin' can never be a แผนก code, so a แผนก named HRS has its own inbox.
+const ADMIN_INBOX = '#admin';
 function notify(recipient, kind, c, title, body, link = '') {
   db.notifications.unshift({
     id: db.nextNotif++, recipient, kind, candidateId: c.id, title, body, link,
@@ -260,7 +263,7 @@ export const demoStore = {
     const s = requireSession('pjt');
     const c = find(id);
     const next = put(rules.pjtReturn(c, s.unit));
-    if (c.interviewStatus) notify('HRS', 'interview_cancelled', c, `${s.unit} คืน ${c.id} ${c.name} กลับ Candidate Pool`, 'นัดสัมภาษณ์ที่มีอยู่ถูกยกเลิก');
+    if (c.interviewStatus) notify(ADMIN_INBOX, 'interview_cancelled', c, `${s.unit} คืน ${c.id} ${c.name} กลับ Candidate Pool`, 'นัดสัมภาษณ์ที่มีอยู่ถูกยกเลิก');
     save();
     return next;
   },
@@ -270,7 +273,7 @@ export const demoStore = {
     if (s.role === 'admin') return put(rules.adminDecide(c, decision, note));
     const next = put(rules.pjtDecide(c, s.unit, decision));
     if (c.interviewStatus && !next.interviewStatus) {
-      notify('HRS', 'interview_cancelled', c, `${s.unit} ยกเลิกนัดสัมภาษณ์ ${c.id} ${c.name}`, `เปลี่ยนสถานะเป็น "${decision}"`);
+      notify(ADMIN_INBOX, 'interview_cancelled', c, `${s.unit} ยกเลิกนัดสัมภาษณ์ ${c.id} ${c.name}`, `เปลี่ยนสถานะเป็น "${decision}"`);
       save();
     }
     return next;
@@ -278,7 +281,7 @@ export const demoStore = {
   async requestInterview(id, data) {
     const s = requireSession('pjt');
     const next = put(rules.pjtRequest(find(id), s.unit, data));
-    notify('HRS', 'interview_requested', next, `${s.unit} ขอนัดสัมภาษณ์ ${next.id} ${next.name}`,
+    notify(ADMIN_INBOX, 'interview_requested', next, `${s.unit} ขอนัดสัมภาษณ์ ${next.id} ${next.name}`,
       `${rules.whenText(next.interviewAt)} · ${where(next)} · ผู้สัมภาษณ์ ${next.interviewers.length} คน`);
     save();
     return next;
@@ -349,7 +352,7 @@ export const demoStore = {
   // ---- notifications ----
   async listNotifications() {
     const s = requireSession();
-    const me = s.role === 'admin' ? 'HRS' : s.unit;
+    const me = s.role === 'admin' ? ADMIN_INBOX : s.unit;
     return db.notifications.filter((n) => n.recipient === me).slice(0, 50);
   },
   async markNotificationsRead(ids) {
