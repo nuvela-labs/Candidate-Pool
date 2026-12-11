@@ -17,6 +17,7 @@
 // In Supabase mode the database scores every answer sheet (assessment_submit); the
 // scoring here is the same rule, used for the demo and to label results.
 import { esc } from './ui.js';
+import { hasAvatar, robotAvatar } from './avatars.js';
 
 export const TAKER_TYPES = { employee: 'พนักงาน', candidate: 'ผู้สมัคร' };
 
@@ -163,19 +164,26 @@ export function levelLadder(def, level) {
 
 // One person's result: score, level, ladder, radar, dimension bars, strengths / to develop.
 // r: { total, max, level, dims, takerName?, submittedAt? }
+// r.assessmentId picks the avatar set (AI Competency: a robot per level).
 export function resultHTML(def, r, { heading = '' } = {}) {
+  const avatar = r.level && hasAvatar(r.assessmentId)
+    ? `<div class="assess-avatar" style="--lv:${LEVEL_COLORS[r.level.index] || '#ECEBE7'}">${robotAvatar(r.level.index, { size: 150, label: `หุ่นยนต์ประจำ ${r.level.name}` })}</div>`
+    : '';
   const ranked = r.dims.filter((d) => d.avg != null).slice().sort((a, b) => b.avg - a.avg);
   const top = ranked.slice(0, 2);
   const low = ranked.slice(-2).reverse();
   return `
     <div class="assess-result">
       ${heading}
+      <div class="assess-hero${avatar ? ' has-avatar' : ''}">
+      ${avatar}
       <div class="assess-score">
         <div class="assess-score-num"><strong>${r.total}</strong><span>/ ${r.max} คะแนน</span></div>
         <div class="assess-score-level">
           ${levelPill(r.level)}
           <p>${esc(r.level ? r.level.meaning : '')}</p>
         </div>
+      </div>
       </div>
       ${levelLadder(def, r.level)}
       <div class="assess-split">
@@ -192,6 +200,6 @@ export function resultHTML(def, r, { heading = '' } = {}) {
           </div>
         </section>
       </div>
-      <p class="muted assess-foot">ผลนี้มาจากการประเมินตนเอง ใช้เป็นแนวทางวางแผนพัฒนาทักษะ</p>
+      <p class="muted assess-foot">ผลการประเมินนี้มาจากการประเมินตนเองเบื้องต้น อาจไม่สะท้อนถึงสมรรถนะจริงของท่านได้อย่างแม่นยำ</p>
     </div>`;
 }

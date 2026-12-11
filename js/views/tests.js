@@ -2,6 +2,7 @@
 // (who took it, level distribution, dimension and question averages, each person's result).
 import { esc, fmtDateTime } from '../ui.js';
 import { TAKER_TYPES, LEVEL_COLORS, LEVEL_TEXT, levelPill, dimRadar, fmtAvg, resultHTML, takerSettings } from '../assessment.js';
+import { hasAvatar, robotAvatar } from '../avatars.js';
 
 export const testLink = (id) => new URL(`test.html?a=${encodeURIComponent(id)}`, location.href.split('#')[0]).href;
 const spinner = '<div class="loading" style="min-height:200px"><div class="spinner" role="img" aria-label="กำลังโหลด"></div></div>';
@@ -117,7 +118,7 @@ function detailHTML(t) {
       <section class="panel">
         <h2>จำนวนคนในแต่ละระดับ</h2>
         ${def.levels.map((l, i) => `<div class="hbar">
-          <div style="display:flex;justify-content:space-between;gap:12px"><span style="font-weight:600">${esc(l.name)} <span class="muted" style="font-weight:400">(${l.min}–${l.max})</span></span><strong>${counts[i]} คน · ${Math.round(counts[i] / rows.length * 100)}%</strong></div>
+          <div style="display:flex;justify-content:space-between;gap:12px"><span style="font-weight:600">${hasAvatar(a.id) ? robotAvatar(i, { size: 40, cls: 'lv-robot' }) : ''}${esc(l.name)} <span class="muted" style="font-weight:400">(${l.min}–${l.max})</span></span><strong>${counts[i]} คน · ${Math.round(counts[i] / rows.length * 100)}%</strong></div>
           <div class="hbar-track" aria-hidden="true"><div style="width:${(counts[i] / maxCount * 100).toFixed(1)}%;background:${i === 0 ? '#B9B6AD' : LEVEL_COLORS[i]};${i === 4 ? '' : `box-shadow:inset 0 0 0 1px ${LEVEL_TEXT[i]}22`}"></div></div>
         </div>`).join('')}
       </section>

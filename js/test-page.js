@@ -24,9 +24,11 @@ function loadDraft() {
   } catch (e) { /* ignore */ }
 }
 
+// Name in the top-left corner and the browser tab: the test's own title once it is known.
+const testTitle = () => (st.test && st.test.title) || (st.result && st.result.title) || 'แบบทดสอบ';
 const shell = (inner) => `
   <div class="tp">
-    <header class="tp-head"><div class="logo">${LOGO}<span>Candidate Pool<span class="logo-sub" style="color:var(--muted)">แบบทดสอบ</span></span></div></header>
+    <header class="tp-head"><div class="logo">${LOGO}<span>${esc(testTitle())}<span class="logo-sub" style="color:var(--muted)">แบบทดสอบ</span></span></div></header>
     <main class="tp-main">${inner}</main>
   </div>`;
 
@@ -268,13 +270,14 @@ async function start() {
       const r = await store.assessmentResult(token);
       if (!r) { st.view = 'error'; st.error = 'ไม่พบผลการประเมินนี้ ลิงก์อาจไม่ถูกต้อง'; return render(); }
       st.result = r; st.view = 'result';
+      if (r.title) document.title = r.title;
       return render();
     }
     if (!id) { st.view = 'error'; st.error = 'ลิงก์ไม่ครบ กรุณาเปิดจากลิงก์ที่ได้รับจาก HRS'; return render(); }
     const test = await store.assessmentPublic(id);
     if (!test) { st.view = 'error'; st.error = 'ไม่พบแบบทดสอบนี้ ลิงก์อาจไม่ถูกต้อง'; return render(); }
     st.test = test;
-    document.title = `${test.title} · Candidate Pool`;
+    document.title = test.title;
     if (!test.open) { st.view = 'closed'; return render(); }
     loadDraft();
     st.view = 'intro';

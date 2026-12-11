@@ -675,3 +675,15 @@ tbody th { color: var(--ink); border-top: 1px solid #EFEDE7; }
 .link-btn { padding: 0; border: 0; background: none; font: inherit; font-weight: 700; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .link-btn:hover { color: var(--violet); }
 .modal .assess-result { margin-top: 8px; }
+
+/* ---------- แบบทดสอบ: robot avatar next to the score (js/avatars.js) ---------- */
+.assess-hero { display: grid; gap: 14px; }
+.assess-hero.has-avatar { grid-template-columns: 180px minmax(0, 1fr); align-items: stretch; }
+.assess-avatar { display: grid; place-items: center; padding: 8px; border-radius: 22px; background: color-mix(in srgb, var(--lv) 32%, #fff); }
+.assess-avatar .robot-avatar { width: 100%; max-width: 160px; height: auto; }
+.assess-hero .assess-score { align-content: center; }
+.lv-robot { width: 40px; height: 40px; flex: none; vertical-align: middle; margin-right: 6px; }
+@media (max-width: 560px) {
+  .assess-hero.has-avatar { grid-template-columns: minmax(0, 1fr); }
+  .assess-avatar .robot-avatar { max-width: 150px; }
+}
