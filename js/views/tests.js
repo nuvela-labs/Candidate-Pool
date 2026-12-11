@@ -125,10 +125,13 @@ function byUnitHTML(def, rows) {
   });
   const none = rows.filter((r) => !r.takerUnit).length;
   if (none) groups.push({ u: 'ไม่ระบุ', n: none, avg: mean(rows.filter((r) => !r.takerUnit).map((r) => r.total)), other: true });
+  // Highest mean first; ties go to the one with more people; departments nobody took it in stay last,
+  // in list order (sort is stable).
+  groups.sort((x, y) => (x.avg == null) - (y.avg == null) || (y.avg ?? 0) - (x.avg ?? 0) || y.n - x.n);
   const max = rows.length ? rows[0].max : def.questions.length * def.scale.max;
   return `<section class="panel">
     <h2>แยกตาม${esc(tk.unitLabel)}</h2>
-    <p class="muted" style="font-size:13px">แถบคือคะแนนเฉลี่ยของ${esc(tk.unitLabel)}นั้น (เต็ม ${max}) · กดชื่อเพื่อดูเฉพาะ${esc(tk.unitLabel)}นั้น</p>
+    <p class="muted" style="font-size:13px">แถบคือคะแนนเฉลี่ยของ${esc(tk.unitLabel)}นั้น (เต็ม ${max}) เรียงจากคะแนนมากไปน้อย · กดชื่อเพื่อดูเฉพาะ${esc(tk.unitLabel)}นั้น</p>
     <div class="unit-bars">${groups.map((g) => `<div class="hbar${g.n ? '' : ' usage-idle'}">
       <div style="display:flex;justify-content:space-between;gap:12px">
         <span>${g.n && g.u !== 'ไม่ระบุ' ? `<button type="button" class="link-btn" data-test-unit-pick="${esc(g.u)}">${esc(g.u)}</button>` : `<strong>${esc(g.u)}</strong>`}${g.other && g.u !== 'ไม่ระบุ' ? ' <span class="muted" style="font-size:12px">(อื่นๆ)</span>' : ''}</span>
