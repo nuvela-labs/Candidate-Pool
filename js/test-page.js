@@ -10,7 +10,7 @@ const root = document.getElementById('app');
 const params = new URLSearchParams(location.search);
 const st = {
   view: 'loading', error: '', busy: false,
-  test: null, taker: { name: '', type: 'employee', code: '', unit: '', unitSel: '', unitOther: '' }, consent: false, answers: {},
+  test: null, taker: { name: '', type: 'employee', code: '', unit: '', unitSel: '', unitOther: '' }, answers: {},
   result: null, missing: new Set()
 };
 const draftKey = () => `assessment-draft-${st.test.id}`;
@@ -34,7 +34,7 @@ function messageView(title, text) {
   return shell(`<section class="tp-card tp-center"><h1 class="tp-title">${esc(title)}</h1><p class="muted">${esc(text)}</p></section>`);
 }
 
-const CONSENT_TIP = 'แบบสอบถามนี้เป็นส่วนหนึ่งของการพัฒนาสมรรถนะภายในองค์กร เข้าถึงได้เฉพาะผู้มีส่วนเกี่ยวข้องเท่านั้น';
+const NOTICE = 'แบบสอบถามนี้เป็นส่วนหนึ่งของการพัฒนาสมรรถนะภายในองค์กร เข้าถึงได้เฉพาะผู้มีส่วนเกี่ยวข้องเท่านั้น';
 
 // Department as a list (plus "อื่นๆ" with a box to type it in), when the test gives one.
 function unitPicker(tk) {
@@ -93,14 +93,7 @@ function introView() {
           <input id="tp-unit" class="input" name="unit" maxlength="120" value="${esc(st.taker.unit)}">
         </div>
       </div>`}
-      <div class="tp-consent">
-        <label class="tp-consent-main" for="tp-consent" aria-describedby="tp-consent-tip">
-          <input type="checkbox" id="tp-consent" name="consent" ${st.consent ? 'checked' : ''}>
-          <span>ข้าพเจ้ายินยอมให้ HRS เก็บและใช้ข้อมูลและผลการทำแบบทดสอบนี้ เพื่อวางแผนพัฒนาบุคลากรและประกอบการพิจารณาที่เกี่ยวข้อง ผลจะเปิดให้เฉพาะ HRS เท่านั้น</span>
-        </label>
-        <button type="button" class="tp-tip-btn" aria-label="รายละเอียดการใช้ข้อมูล" aria-describedby="tp-consent-tip">i</button>
-        <span class="tp-tip" role="tooltip" id="tp-consent-tip">${esc(CONSENT_TIP)}</span>
-      </div>
+      <p class="tp-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>${esc(NOTICE)}</span></p>
       ${st.error ? `<div class="error-box" role="alert">${esc(st.error)}</div>` : ''}
       <button type="submit" class="btn btn-dark tp-go">เริ่มทำแบบทดสอบ</button>
     </form>`);
@@ -197,7 +190,6 @@ function readStart(f) {
   const v = (n) => (f.elements[n] ? f.elements[n].value.trim() : '');
   st.taker.name = v('name');
   st.taker.code = v('code');
-  st.consent = f.elements.consent.checked;
   if (f.elements.unitSel) {
     st.taker.unitSel = f.elements.unitSel.value;
     st.taker.unitOther = v('unitOther');
@@ -234,7 +226,7 @@ root.addEventListener('submit', async (e) => {
     const [msg, focus] = !st.taker.name ? ['กรุณากรอกชื่อ-นามสกุล', '#tp-name']
       : tk.units && !st.taker.unitSel ? [`กรุณาเลือก${tk.unitLabel}`, '#tp-unit-sel']
       : tk.units && st.taker.unitSel === OTHER_UNIT && !st.taker.unitOther ? [`กรุณาระบุ${tk.unitLabel}`, '#tp-unit-other']
-      : !st.consent ? ['กรุณายืนยันความยินยอมก่อนเริ่มทำแบบทดสอบ', '#tp-consent'] : ['', ''];
+      : ['', ''];
     st.error = msg;
     if (!st.error) { saveDraft(); st.view = 'questions'; window.scrollTo(0, 0); }
     render();
