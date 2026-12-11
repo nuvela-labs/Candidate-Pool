@@ -7,7 +7,7 @@
 const W = 16, H = 14;
 const COLORS = {
   O: '#FF7A3D', D: '#D9591F', K: '#111111', P: '#FFB3D1', W: '#FFFFFF', V: '#5B3DF5',
-  U: '#3B23C9', S: '#8EC5FF', Y: '#FFD84D', L: '#CFCDC6', G: '#C8F169'
+  U: '#3B23C9', S: '#8EC5FF', Y: '#FFD84D', L: '#CFCDC6', G: '#C8F169', E: '#7A3210'
 };
 
 const CAT = [
@@ -35,20 +35,22 @@ const tailB = (art) => art.map((r, i) => {
 });
 const stepB = (art) => withRows(art, { 11: '.....O.O..O.O...', 12: '....O...O.O...O.' });
 
-// Activities. Sleeping: lying down, eyes shut, breathing (body rises a little).
+// Activities. Sleeping: curled up in a ball, head resting on its paws, eyes shut,
+// tail wrapped round the front; the back rises and falls as it breathes.
 const EMPTY = '................';
 const SLEEP = [
-  EMPTY, EMPTY, EMPTY, EMPTY, EMPTY, EMPTY,
-  '..........O...O.',
-  '..........OO.OO.',
-  '..........OOOOO.',
-  '...OOOOOOOODODO.',
-  '..OODOODOOOOPOO.',
-  '.OOOOOOOOOOOOOO.',
-  '..OOOOOOOOOOOO..',
-  'OOOOOOO.........'
+  EMPTY, EMPTY, EMPTY, EMPTY, EMPTY,
+  '........O.....O.',
+  '....OOO.OO...OO.',
+  '..OOOOOOOOOOOOO.',
+  '.ODOODODOOOOOOO.',
+  '.OOOOOODOEEOEEO.',
+  '.ODOODODOOOPOOO.',
+  '.OOOOOOOWWOOOO..',
+  '...OOOOOOOOOODD.',
+  EMPTY
 ];
-const breathe = (art) => withRows(art, { 9: '......OOOOODODO.' });
+const breathe = (art) => withRows(art, { 6: '........OO...OO.', 7: '...OOOOOOOOOOOO.' });
 // Eating: head down at a bowl; the food goes down as it chews.
 const EAT = [
   EMPTY, EMPTY, EMPTY,
