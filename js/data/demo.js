@@ -11,6 +11,38 @@ const SESSION_KEY = 'candidate-pool-demo-session';
 
 
 // Sample usage log for the last 30 days, so the "การใช้งาน" tab has something to show in the demo.
+// Interview history for the demo: about 14 months of made-up activity so the year / month / day
+// pickers have something to show. Names come from the seed candidates.
+function sampleIvLog() {
+  let seed = 11;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const pick = (a) => a[Math.floor(rnd() * a.length)];
+  const units = ['PJT-PD-1', 'PJT-PD-2', 'PJT-PD-3'];
+  const reasons = ['ผู้สมัครแจ้งไม่สะดวกในวันดังกล่าว', 'ผู้สัมภาษณ์ติดภารกิจ', 'ผู้สมัครได้งานที่อื่นแล้ว'];
+  const out = [];
+  const day = 86400000, now = Date.now();
+  for (let d = 420; d >= 1; d--) {
+    const t0 = new Date(now - d * day); t0.setHours(0, 0, 0, 0);
+    if ([0, 6].includes(t0.getDay()) || rnd() > 0.55) continue;
+    const c = pick(SEED_CANDIDATES), unit = pick(units);
+    const ivAt = new Date(t0.getTime() + (3 + Math.floor(rnd() * 6)) * day + (9 + Math.floor(rnd() * 8)) * 3600000).toISOString();
+    const mode = rnd() < 0.6 ? 'online' : 'onsite', people = 1 + Math.floor(rnd() * 3);
+    const row = (h, action, extra = {}) => out.push({
+      at: new Date(t0.getTime() + h * 3600000).toISOString(), actorRole: action.startsWith('request') || action === 'reschedule' || extra.cause === 'return' ? 'pjt' : 'admin',
+      actorUnit: action.startsWith('request') || action === 'reschedule' || extra.cause === 'return' ? unit : null,
+      action, candidateId: c.id, candidateName: c.name, position: c.position, unit,
+      interviewAt: ivAt, interviewMode: mode, interviewers: people, cause: null, reason: null, source: 'live', ...extra });
+    row(9 + rnd() * 2, 'request');
+    const r = rnd();
+    if (r < 0.15) row(13, 'request_edit');
+    if (r < 0.8) row(15 + rnd() * 2, 'confirm');
+    if (r > 0.8 && r < 0.9) row(16, 'cancel', { cause: 'admin_cancel', reason: pick(reasons) });
+    if (r > 0.9) row(16, 'cancel', { cause: 'return', actorRole: 'pjt', actorUnit: unit });
+  }
+  out.sort((a, b) => (a.at < b.at ? 1 : -1));
+  return out.map((e, i) => ({ id: out.length - i, ...e }));
+}
+
 function sampleEvents() {
   let seed = 7;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -83,6 +115,7 @@ const fresh = () => ({
   divisions: structuredClone(CONFIG.divisions),
   notifications: [],
   events: sampleEvents(),
+  ivlog: sampleIvLog(),
   assessments: [{ ...structuredClone(AI_COMPETENCY), open: true, createdAt: new Date().toISOString() }],
   responses: sampleResponses(),
   nextNotif: 1
@@ -94,6 +127,7 @@ function load() {
       const d = JSON.parse(raw);
       if (!d.divisions) d.divisions = structuredClone(CONFIG.divisions);
       if (!d.events) d.events = sampleEvents();
+      if (!d.ivlog) d.ivlog = sampleIvLog();
       // Admin notifications saved before the inbox was renamed.
       (d.notifications || []).forEach((n) => { if (n.recipient === 'HRS' && /^interview_(requested|cancelled)$/.test(n.kind)) n.recipient = '#admin'; });
       if (!d.assessments) { d.assessments = [{ ...structuredClone(AI_COMPETENCY), open: true, createdAt: new Date().toISOString() }]; d.responses = sampleResponses(); }
@@ -127,7 +161,39 @@ function find(id) {
   if (!c) throw new Error('ไม่พบผู้สมัคร ' + id);
   return c;
 }
+// ---- interview history (same rules as interview_log_write in supabase/018_interview_log.sql) ----
+let ivReason = null;   // set by cancelInterview for the one update it makes
+function ivEntry(action, src, unit, extra = {}) {
+  const id = (db.ivlog[0] ? db.ivlog[0].id : 0) + 1;
+  db.ivlog.unshift({ id, at: new Date().toISOString(), actorRole: session ? session.role : null,
+    actorUnit: session && session.role === 'pjt' ? session.unit : null,
+    action, candidateId: src.id, candidateName: src.name, position: src.position || '', unit,
+    interviewAt: src.interviewAt || null, interviewMode: src.interviewMode || null,
+    interviewers: (src.interviewers || []).length, cause: null, reason: null, source: 'live', ...extra });
+}
+const IV_FIELDS = ['interviewAt', 'interviewMode', 'interviewLocation', 'meetingLink'];
+function logInterview(prev, next) {
+  if (!db.ivlog) db.ivlog = [];
+  const o = prev.interviewStatus || null;
+  if (!next) { if (o) ivEntry('cancel', prev, prev.location, { cause: 'candidate_deleted' }); return; }
+  const n = next.interviewStatus || null;
+  if (!o && !n) return;
+  let act;
+  if (!o && n === 'requested') act = 'request';
+  else if (!o && n === 'confirmed') act = 'schedule';
+  else if (o === 'requested' && n === 'confirmed') act = 'confirm';
+  else if (o === 'confirmed' && n === 'requested') act = 'reschedule';
+  else if (o && !n) act = 'cancel';
+  else if (IV_FIELDS.some((k) => (prev[k] || '') !== (next[k] || '')) || JSON.stringify(prev.interviewers || []) !== JSON.stringify(next.interviewers || [])) act = n === 'requested' ? 'request_edit' : 'edit';
+  else return;
+  if (act !== 'cancel') return ivEntry(act, next, prev.location);
+  const cause = ivReason ? 'admin_cancel'
+    : next.location !== prev.location ? (session && session.role === 'pjt' && next.location === POOL ? 'return' : 'move') : 'decision';
+  ivEntry('cancel', prev, prev.location, { cause, reason: ivReason });
+}
 function put(next) {
+  const prev = db.candidates.find((x) => x.id === next.id);
+  if (prev) logInterview(prev, next);
   db.candidates = db.candidates.map((x) => (x.id === next.id ? stamp(next) : x));
   save();
   return next;
@@ -196,7 +262,9 @@ export const demoStore = {
     db.candidates = db.candidates.map((c) => {
       if (c.location !== code) return c.assignedBy === code ? { ...c, assignedBy: null } : c;
       n += 1;
-      return stamp(rules.release(c));
+      const next = stamp(rules.release(c));
+      logInterview(c, next);
+      return next;
     });
     db.divisions.forEach((d) => { d.units = d.units.filter((u) => u !== code); });
     db.users = db.users.filter((u) => u.unit !== code);
@@ -290,7 +358,9 @@ export const demoStore = {
   // ---- HRS only ----
   async cancelInterview(id, reason) {
     requireSession('admin');
-    const next = put(rules.adminCancelInterview(find(id), reason));
+    ivReason = String(reason || '').trim();
+    let next;
+    try { next = put(rules.adminCancelInterview(find(id), reason)); } finally { ivReason = null; }
     if (next.location !== POOL) {
       notify(next.location, 'interview_cancelled', next, `ยกเลิกนัดสัมภาษณ์ ${next.id} ${next.name}`, `เหตุผล: ${String(reason).trim()}`);
       save();
@@ -326,6 +396,8 @@ export const demoStore = {
   },
   async deleteCandidate(id) {
     requireSession('admin');
+    const gone = db.candidates.find((x) => x.id === id);
+    if (gone) logInterview(gone, null);
     db.candidates = db.candidates.filter((x) => x.id !== id);
     save();
   },
@@ -373,6 +445,16 @@ export const demoStore = {
   },
 
 
+  // ---- interview history (Admin only) ----
+  async listInterviewLog({ from, to } = {}) {
+    requireSession('admin');
+    return (db.ivlog || []).filter((e) => (!from || e.at >= from) && (!to || e.at < to));
+  },
+  async interviewLogFirstAt() {
+    requireSession('admin');
+    const l = db.ivlog || [];
+    return l.length ? l[l.length - 1].at : null;
+  },
   // ---- usage log ----
   async logEvent({ action, candidateId = null, meta = {} }) {
     if (!session) return;

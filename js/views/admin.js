@@ -11,6 +11,7 @@ import { CONFIG } from '../config.js';
 import { openInterviewForm, showInterviewDetail, openCancelInterview } from '../interview.js';
 import { calendarHTML, monthStart, shiftMonth } from '../calendar.js';
 import { usageHTML, usageSince, downloadUsageCsv } from './usage.js';
+import { ivlogHTML, newIvState, ivRange, ivClampDay, downloadIvCsv } from './ivlog.js';
 import { testsHTML, testLink, filteredResponses, pickedResponses, compareHTML, COMPARE_MIN, COMPARE_MAX, responseResultHTML, downloadTestCsv } from './tests.js';
 import { openCompare } from '../compare.js';
 import { bellHTML, openNotifications, watchNotifications } from '../notify.js';
@@ -31,7 +32,7 @@ const HEAD = {
   usage: ['การใช้งานระบบ', 'แต่ละบัญชีเข้ามาใช้งานกี่ครั้งและทำอะไรบ้าง เช่น เลือกผู้สมัครเข้า Pool นัดสัมภาษณ์ และเปรียบเทียบผู้สมัคร'],
   overview: ['ภาพรวมระบบ', 'สรุปผู้สมัครทุก Pool และคำขอนัดสัมภาษณ์ที่รอยืนยัน'],
   pool: ['ผู้สมัครทั้งหมด', `ในฐานะผู้ดูแลระบบ คุณส่งผู้สมัครเข้า Pool ของทุกแผนก ดึงกลับ Candidate Pool จัดนัด และแก้ไขสถานะได้ทุกรายการ`],
-  calendar: ['ปฏิทินสัมภาษณ์', 'นัดสัมภาษณ์ของทุกแผนก คลิกที่นัดเพื่อดูรายละเอียดหรือยืนยัน'],
+  calendar: ['ปฏิทินสัมภาษณ์', 'นัดสัมภาษณ์ของทุกแผนก คลิกที่นัดเพื่อดูรายละเอียดหรือยืนยัน และดูประวัติการนัดหมายย้อนหลังได้'],
   users: ['ผู้ใช้และสิทธิ์', 'บัญชีเข้าสู่ระบบแยกตามแผนก แต่ละแผนกเลือกผู้สมัครได้เฉพาะเข้า Pool ของตนเอง']
 };
 const YES = 'background:#E8FBC4;color:#2E4A00';
@@ -57,6 +58,7 @@ export function mountAdmin(root, { store, session, signOut, onCleanup }) {
     animate: true, month: monthStart(), f: newFilterState(),
     sel: new Set(), // candidate ids ticked on ผู้สมัครทั้งหมด, for bulk actions
     usage: { mode: 'all', days: 30, acct: '', events: [], loading: true, error: '' }, // การใช้งาน tab
+    calView: 'calendar', iv: newIvState(), // ปฏิทินสัมภาษณ์ tab: ปฏิทิน or ประวัติการนัดหมาย
     tests: { list: [], loading: true, error: '', open: null, rows: [], rowsLoading: false, who: 'all', unit: '', q: '', sel: new Set() } // แบบทดสอบ tab (sel: ticked response ids)
   };
 
@@ -87,6 +89,19 @@ export function mountAdmin(root, { store, session, signOut, onCleanup }) {
     catch (e) { t.rows = []; toast(errorMessage(e)); }
     t.rowsLoading = false;
     if (st.tab === 'tests') render();
+  }
+
+  // ประวัติการนัดหมาย (ปฏิทินสัมภาษณ์ tab): the interview log for the picked year / month / day.
+  async function loadIv() {
+    const h = st.iv;
+    h.loading = true; render();
+    try {
+      const [rows, first] = await Promise.all([store.listInterviewLog(ivRange(h)), store.interviewLogFirstAt()]);
+      h.rows = rows; h.error = '';
+      if (first) h.firstYear = Math.min(new Date(first).getFullYear(), new Date().getFullYear());
+    } catch (e) { h.rows = []; h.error = `${errorMessage(e)} (ถ้าเพิ่งเปิดใช้ ต้องรัน supabase/018_interview_log.sql ก่อน)`; }
+    h.loading = false;
+    if (st.tab === 'calendar' && st.calView === 'history') render();
   }
 
   // การใช้งาน tab: the usage log for the chosen period, loaded when the tab opens.
@@ -422,7 +437,8 @@ export function mountAdmin(root, { store, session, signOut, onCleanup }) {
         <div data-section style="display:flex;flex-direction:column;gap:20px">
           ${st.loading ? '<div class="loading" style="min-height:200px"><div class="spinner" role="img" aria-label="กำลังโหลด"></div></div>'
             : st.tab === 'overview' ? overview() : st.tab === 'pool' ? pool()
-            : st.tab === 'calendar' ? calendarHTML(st.month, st.list, { showUnit: true })
+            : st.tab === 'calendar' ? `<div class="seg cal-view" role="group" aria-label="มุมมอง">${[['calendar', 'ปฏิทิน'], ['history', 'ประวัติการนัดหมาย']].map(([k, l]) => `<button type="button" data-cal-view="${k}" aria-pressed="${st.calView === k}">${l}</button>`).join('')}</div>
+              ${st.calView === 'history' ? ivlogHTML(st.iv, { exists: (id) => st.list.some((c) => c.id === id) }) : calendarHTML(st.month, st.list, { showUnit: true })}`
             : st.tab === 'usage' ? usageHTML(st.usage) : st.tab === 'tests' ? testsHTML(st.tests) : users()}
         </div>
       </main>
@@ -818,13 +834,15 @@ export function mountAdmin(root, { store, session, signOut, onCleanup }) {
       return;
     }
     if ((el = t('[data-tab]'))) { st.tab = el.dataset.tab; st.animate = true; render(); if (st.tab === 'usage') loadUsage(); if (st.tab === 'tests') loadTests(); return; }
+    if ((el = t('[data-cal-view]'))) { st.calView = el.dataset.calView; if (st.calView === 'history') return loadIv(); return render(); }
+    if ((el = t('[data-iv-csv]'))) return downloadIvCsv(st.iv);
     if ((el = t('[data-usage-days]'))) { st.usage.days = Number(el.dataset.usageDays); return loadUsage(); }
     if ((el = t('[data-usage-mode]'))) { st.usage.mode = el.dataset.usageMode; return render(); }
     if ((el = t('[data-usage-csv]'))) {
       const u = st.usage;
       return downloadUsageCsv(u.acct ? u.events.filter((e) => (e.role === 'admin' ? ADMIN : e.unit) === u.acct) : u.events, u.days);
     }
-    if ((el = t('[data-refresh]'))) { if (st.tab === 'usage') loadUsage(); if (st.tab === 'tests') loadTests(); return reload({ animate: true }); }
+    if ((el = t('[data-refresh]'))) { if (st.tab === 'usage') loadUsage(); if (st.tab === 'tests') loadTests(); if (st.tab === 'calendar' && st.calView === 'history') loadIv(); return reload({ animate: true }); }
     if ((el = t('[data-test-open]'))) { Object.assign(st.tests, { open: el.dataset.testOpen, who: 'all', unit: '', q: '', rows: [], sel: new Set() }); st.animate = true; window.scrollTo(0, 0); return loadResponses(); }
     if ((el = t('[data-test-back]'))) { st.tests.open = null; st.animate = true; return render(); }
     if ((el = t('[data-test-who]'))) { st.tests.who = el.dataset.testWho; st.tests.sel.clear(); return render(); }
@@ -939,6 +957,12 @@ export function mountAdmin(root, { store, session, signOut, onCleanup }) {
     if (el.dataset.selAll !== undefined) { visibleRows().forEach((c) => (el.checked ? st.sel.add(c.id) : st.sel.delete(c.id))); return render(); }
     if (el.dataset.bulkMove !== undefined) { return el.value ? bulkMove(el.value) : undefined; }
     if (el.dataset.usageAcct !== undefined) { st.usage.acct = el.value; return render(); }
+    if (el.dataset.iv) {
+      const k = el.dataset.iv, h = st.iv;
+      if (k === 'action' || k === 'unit') { h[k] = el.value; return render(); }
+      h[k] = Number(el.value); ivClampDay(h);
+      return loadIv();
+    }
     if (el.dataset.testUnit !== undefined) { st.tests.unit = el.value; st.tests.sel.clear(); return render(); }
     if (el.dataset.testPick !== undefined) {
       el.checked ? st.tests.sel.add(el.dataset.testPick) : st.tests.sel.delete(el.dataset.testPick);
@@ -992,6 +1016,14 @@ export function mountAdmin(root, { store, session, signOut, onCleanup }) {
     }
   };
   root.oninput = (e) => {
+    if (e.target.id === 'iv-q') {
+      st.iv.q = e.target.value;
+      const pos = e.target.selectionStart;
+      render();
+      const s = root.querySelector('#iv-q');
+      s.focus(); s.setSelectionRange(pos, pos);
+      return;
+    }
     if (e.target.id === 'adm-search') {
       st.q = e.target.value;
       const pos = e.target.selectionStart;

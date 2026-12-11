@@ -409,6 +409,32 @@ export const supabaseStore = {
     check(await c.from('assessment_responses').delete().eq('id', rid));
   },
 
+  // ---- interview history (018_interview_log.sql; Admin only) ----
+  async listInterviewLog({ from, to } = {}) {
+    const c = await sb();
+    const out = [];
+    // Pages of 1,000 (the API's row cap), newest first, up to 50,000 rows for one period.
+    for (let start = 0; start < 50000; start += 1000) {
+      let q = c.from('interview_log').select('*').order('at', { ascending: false }).range(start, start + 999);
+      if (from) q = q.gte('at', from);
+      if (to) q = q.lt('at', to);
+      const rows = check(await q);
+      out.push(...rows.map((r) => ({
+        id: r.id, at: r.at, actorRole: r.actor_role, actorUnit: r.actor_unit, action: r.action,
+        candidateId: r.candidate_id, candidateName: r.candidate_name || '', position: r.position || '', unit: r.unit,
+        interviewAt: r.interview_at, interviewMode: r.interview_mode, interviewers: r.interviewers,
+        cause: r.cause, reason: r.reason || '', source: r.source
+      })));
+      if (rows.length < 1000) break;
+    }
+    return out;
+  },
+  async interviewLogFirstAt() {
+    const c = await sb();
+    const rows = check(await c.from('interview_log').select('at').order('at', { ascending: true }).limit(1));
+    return rows.length ? rows[0].at : null;
+  },
+
   async listEvents({ since } = {}) {
     const c = await sb();
     const out = [];
