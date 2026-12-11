@@ -687,3 +687,10 @@ tbody th { color: var(--ink); border-top: 1px solid #EFEDE7; }
   .assess-hero.has-avatar { grid-template-columns: minmax(0, 1fr); }
   .assess-avatar .robot-avatar { max-width: 150px; }
 }
+
+/* ---------- แบบทดสอบ: QR Code window ---------- */
+.qr-sheet { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 0 4px; text-align: center; }
+.qr-title { font-size: 18px; }
+.qr-code { width: min(300px, 70vw); height: auto; margin: 8px 0; border: 1px solid var(--line, #E4E2DC); border-radius: 12px; }
+.qr-link { max-width: 100%; padding: 8px 12px; border-radius: 10px; background: var(--soft); font-size: 12px; overflow-wrap: anywhere; }
+.qr-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 18px; }

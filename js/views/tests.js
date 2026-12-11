@@ -1,6 +1,6 @@
 // HRS "แบบทดสอบ" tab: every test with its link, and a summary page per test
 // (who took it, level distribution, dimension and question averages, each person's result).
-import { esc, fmtDateTime } from '../ui.js';
+import { esc, fmtDateTime, menuHTML, ICONS } from '../ui.js';
 import { TAKER_TYPES, LEVEL_COLORS, LEVEL_TEXT, levelPill, dimRadar, fmtAvg, resultHTML, takerSettings } from '../assessment.js';
 import { hasAvatar, robotAvatar } from '../avatars.js';
 
@@ -27,7 +27,10 @@ export function testsHTML(t) {
       <div class="test-link"><code>${esc(testLink(a.id))}</code></div>
       <div class="test-card-actions">
         <button type="button" class="btn btn-dark btn-sm" data-test-open="${esc(a.id)}">ดูสรุปผล</button>
-        <button type="button" class="btn btn-sm" data-test-copy="${esc(a.id)}">คัดลอกลิงก์</button>
+        ${menuHTML({ label: 'แชร์แบบทดสอบ', icon: ICONS.share, title: `แชร์ ${a.title}`, align: 'left', items: [
+          { label: 'คัดลอกลิงก์', icon: ICONS.link, attrs: `data-test-copy="${esc(a.id)}"` },
+          { label: 'QR Code', icon: ICONS.qr, attrs: `data-test-qr="${esc(a.id)}"` }
+        ] })}
         <a class="btn btn-sm" href="${esc(testLink(a.id))}" target="_blank" rel="noopener">เปิดหน้าแบบทดสอบ</a>
         <button type="button" class="btn btn-sm" data-test-toggle="${esc(a.id)}">${a.open ? 'ปิดรับคำตอบ' : 'เปิดรับคำตอบ'}</button>
       </div>

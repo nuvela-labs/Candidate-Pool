@@ -8,6 +8,11 @@ const LIBS = {
     integrity: 'sha384-UWVZz/cb/AFYOBgPI/ZQT0/UptEMus9oo/nfqWqOfGTpnP/P9N/KrN/5l77vw/BS',
     global: 'anime'
   },
+  qrcode: {
+    url: 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js',
+    integrity: 'sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k',
+    global: 'qrcode'
+  },
   supabase: {
     url: 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js',
     integrity: 'sha384-BWcjm9OdFth9TbhCxZPdm+gAOUMAzQy9nmTs12ioXdCcbVnJaPMn+fMUoQCLt60R',

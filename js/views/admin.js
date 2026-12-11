@@ -16,6 +16,7 @@ import { openCompare } from '../compare.js';
 import { bellHTML, openNotifications, watchNotifications } from '../notify.js';
 import { openProfile } from '../profile.js';
 import { openResumeImport } from '../resume.js';
+import { openTestQr } from '../qr.js';
 
 const TABS = [
   { key: 'overview', label: 'ภาพรวม', dot: '#C8F169', shape: '999px' },
@@ -821,6 +822,7 @@ export function mountAdmin(root, { store, session, signOut, onCleanup }) {
       try { await navigator.clipboard.writeText(link); toast('คัดลอกลิงก์แบบทดสอบแล้ว'); } catch (ex) { prompt('คัดลอกลิงก์นี้', link); }
       return;
     }
+    if ((el = t('[data-test-qr]'))) { const a = st.tests.list.find((x) => x.id === el.dataset.testQr); if (a) openTestQr({ id: a.id, title: a.title, link: testLink(a.id) }); return; }
     if ((el = t('[data-test-toggle]'))) {
       const a = st.tests.list.find((x) => x.id === el.dataset.testToggle);
       try { await store.setAssessmentOpen(a.id, !a.open); a.open = !a.open; toast(a.open ? 'เปิดรับคำตอบแล้ว' : 'ปิดรับคำตอบแล้ว'); render(); } catch (ex) { toast(errorMessage(ex)); }
