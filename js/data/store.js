@@ -13,6 +13,7 @@ const AFTER = {
   setDecision: ([id, decision]) => ({ action: 'decision', candidateId: id, meta: { decision } }),
   requestInterview: ([id]) => ({ action: 'interview_request', candidateId: id }),
   setInterview: ([id]) => ({ action: 'interview_set', candidateId: id }),
+  cancelInterview: ([id, reason]) => ({ action: 'interview_cancel', candidateId: id, meta: { reason } }),
   moveTo: ([id, to]) => ({ action: 'move', candidateId: id, meta: { to } }),
   saveCandidate: ([rec, isNew]) => ({ action: isNew ? 'candidate_add' : 'candidate_edit', candidateId: rec.id }),
   deleteCandidate: ([id]) => ({ action: 'candidate_delete', candidateId: id }),

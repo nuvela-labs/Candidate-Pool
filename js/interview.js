@@ -3,7 +3,7 @@ import {
   esc, ICONS, HRS, DIVISIONS, MODE_LABEL, INTERVIEW_STATUS, toLocalInput, fmtDateTime,
   unitFullLabel, openModal, errorMessage, safeUrl
 } from './ui.js';
-import { isPast, PAST_MSG } from './data/rules.js';
+import { isPast, PAST_MSG, CANCEL_REASON_MAX } from './data/rules.js';
 
 // Start time list, 24-hour, every 30 minutes (0:00 … 23:30) like a calendar app. A saved time off
 // the half-hour (e.g. 10:15) is kept as its own choice so editing does not silently move it.
@@ -30,7 +30,7 @@ const personRow = (p = {}) => {
 };
 
 // asHrs: HRS books/confirms (needs a link for Online). Otherwise the unit sends a request.
-export function openInterviewForm(c, { asHrs = false, onSubmit }) {
+export function openInterviewForm(c, { asHrs = false, onSubmit, onCancel }) {
   let mode = c.interviewMode || 'online';
   const people = c.interviewers && c.interviewers.length ? c.interviewers : [{}];
   const deps = [...DIVISIONS.map((d) => d.name), HRS];
@@ -75,7 +75,8 @@ export function openInterviewForm(c, { asHrs = false, onSubmit }) {
       ${asHrs ? `<div class="field span-2"><label for="i-cnote">ข้อความถึงหน่วยงาน (แสดงในการแจ้งเตือน)</label><input id="i-cnote" class="input" value="${esc(c.confirmNote || '')}"></div>` : ''}
       <div class="error-box span-2" data-err hidden role="alert"></div>
       <div class="modal-actions span-2">
-        <button type="button" class="btn" data-close>ยกเลิก</button>
+        ${asHrs && onCancel && c.interviewStatus ? `<button type="button" class="btn btn-danger-outline" data-cancel-iv style="margin-right:auto">${ICONS.close} ยกเลิกนัด</button>` : ''}
+        <button type="button" class="btn" data-close>${asHrs ? 'ปิด' : 'ยกเลิก'}</button>
         <button type="submit" class="btn ${asHrs ? 'btn-violet' : 'btn-dark'}">${asHrs ? 'ยืนยันนัดและแจ้งหน่วยงาน' : 'ส่งคำขอนัด'}</button>
       </div>
     </form>`, (dlg, close) => {
@@ -98,6 +99,7 @@ export function openInterviewForm(c, { asHrs = false, onSubmit }) {
     [dateEl, timeEl].forEach((el) => { el.addEventListener('input', checkPast); el.addEventListener('change', checkPast); });
     if (atEl.value) checkPast();
     dlg.addEventListener('click', (e) => {
+      if (e.target.closest('[data-cancel-iv]')) { close(); openCancelInterview(c, { onConfirm: onCancel }); return; }
       const m = e.target.closest('[data-mode]');
       if (m) {
         mode = m.dataset.mode;
@@ -139,7 +141,7 @@ export function openInterviewForm(c, { asHrs = false, onSubmit }) {
       try { await onSubmit(data); close(); }
       catch (ex) { err.hidden = false; err.textContent = errorMessage(ex); btn.disabled = false; }
     };
-  }, { wide: true });
+  }, asHrs ? { cls: 'modal-compact' } : { wide: true });
 }
 
 // Read-only view of a booked or requested interview. `actions` = [{ id, label, primary }].
@@ -168,9 +170,44 @@ export function showInterviewDetail(c, { actions = [], onAction } = {}) {
       <ul class="people-list">${(c.interviewers || []).map((p) => `<li><strong>${esc(p.name)}</strong><span class="muted">${esc([p.position, p.department].filter(Boolean).join(' · '))}</span></li>`).join('') || '<li class="muted">—</li>'}</ul>
     </div>
     <div class="modal-actions">
+      ${actions.filter((a) => a.danger).map((a) => `<button type="button" class="btn btn-danger-outline" data-act="${esc(a.id)}" style="margin-right:auto">${ICONS.close} ${esc(a.label)}</button>`).join('')}
       <button type="button" class="btn" data-close>ปิด</button>
-      ${actions.map((a) => `<button type="button" class="btn ${a.primary ? 'btn-violet' : ''}" data-act="${esc(a.id)}">${esc(a.label)}</button>`).join('')}
+      ${actions.filter((a) => !a.danger).map((a) => `<button type="button" class="btn ${a.primary ? 'btn-violet' : ''}" data-act="${esc(a.id)}">${esc(a.label)}</button>`).join('')}
     </div>`, (dlg, close) => {
     dlg.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', () => { close(); onAction && onAction(b.dataset.act); }));
   });
+}
+
+// Admin: cancel a requested or confirmed interview. The reason is required and goes to the แผนก
+// in the "ยกเลิกนัด" notification.
+export function openCancelInterview(c, { onConfirm }) {
+  openModal(`
+    <div class="modal-head">
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <h2 id="modal-title">ยกเลิกนัดสัมภาษณ์</h2>
+        <p class="muted" style="font-size:14px">${esc(c.id)} · ${esc(c.name)}${c.interviewAt ? ` · ${esc(fmtDateTime(c.interviewAt))}` : ''}</p>
+      </div>
+      <button type="button" class="icon-btn" data-close aria-label="ปิด">${ICONS.close}</button>
+    </div>
+    <form data-cform style="display:flex;flex-direction:column;gap:12px" novalidate>
+      <div class="field"><label for="c-reason">เหตุผลที่ยกเลิก <span aria-hidden="true" style="color:#B42318">*</span></label>
+        <textarea id="c-reason" class="input" rows="3" maxlength="${CANCEL_REASON_MAX}" required placeholder="เช่น ผู้สมัครแจ้งไม่สะดวกในวันดังกล่าว"></textarea></div>
+      <p class="muted" style="font-size:13px">${c.location !== 'HR' ? `${esc(c.location)} จะได้รับแจ้งเตือนพร้อมเหตุผลนี้ ` : ''}สถานะกลับเป็น "รอพิจารณา" และผู้สมัครยังอยู่ใน Pool เดิม</p>
+      <div class="error-box" data-err hidden role="alert"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn" data-close>ไม่ยกเลิก</button>
+        <button type="submit" class="btn btn-danger">ยืนยันยกเลิกนัด</button>
+      </div>
+    </form>`, (dlg, close) => {
+    const err = dlg.querySelector('[data-err]');
+    const box = dlg.querySelector('#c-reason');
+    dlg.querySelector('[data-cform]').onsubmit = async (e) => {
+      e.preventDefault();
+      if (!box.value.trim()) { err.hidden = false; err.textContent = 'กรุณาระบุเหตุผลที่ยกเลิกนัด'; box.focus(); return; }
+      const btn = e.target.querySelector('[type=submit]');
+      btn.disabled = true;
+      try { await onConfirm(box.value.trim()); close(); }
+      catch (ex) { err.hidden = false; err.textContent = errorMessage(ex); btn.disabled = false; }
+    };
+  }, { cls: 'modal-compact' });
 }

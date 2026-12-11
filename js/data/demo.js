@@ -288,6 +288,15 @@ export const demoStore = {
   },
 
   // ---- HRS only ----
+  async cancelInterview(id, reason) {
+    requireSession('admin');
+    const next = put(rules.adminCancelInterview(find(id), reason));
+    if (next.location !== POOL) {
+      notify(next.location, 'interview_cancelled', next, `ยกเลิกนัดสัมภาษณ์ ${next.id} ${next.name}`, `เหตุผล: ${String(reason).trim()}`);
+      save();
+    }
+    return next;
+  },
   async setInterview(id, data) {
     requireSession('admin');
     const next = put(rules.hrsSetInterview(find(id), data));

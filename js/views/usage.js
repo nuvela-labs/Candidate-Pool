@@ -11,6 +11,7 @@ export const USAGE_ACTIONS = {
   return: 'คืนผู้สมัครกลับ Candidate Pool',
   interview_request: 'ขอนัดสัมภาษณ์',
   interview_set: `ยืนยัน / แก้ไขนัดสัมภาษณ์ (${ADMIN})`,
+  interview_cancel: `ยกเลิกนัดสัมภาษณ์ (${ADMIN})`,
   compare: 'เปรียบเทียบผู้สมัคร',
   decision: 'เปลี่ยน Executive Decision',
   move: `ย้ายผู้สมัคร (${ADMIN})`,

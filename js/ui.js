@@ -345,10 +345,10 @@ export function toast(message, { action, onAction, error = false, timeout = 6000
 
 /* ---------- modal ---------- */
 // Renders html into a dialog. `bind(dialogEl, close)` wires events. Returns close().
-export function openModal(html, bind, { wide = false } = {}) {
+export function openModal(html, bind, { wide = false, cls = '' } = {}) {
   const root = document.getElementById('modal-root');
   const opener = document.activeElement;
-  root.innerHTML = `<div class="modal-backdrop"><div class="modal${wide ? ' modal-wide' : ''}" role="dialog" aria-modal="true" aria-labelledby="modal-title">${html}</div></div>`;
+  root.innerHTML = `<div class="modal-backdrop"><div class="modal${wide ? ' modal-wide' : ''}${cls ? ' ' + cls : ''}" role="dialog" aria-modal="true" aria-labelledby="modal-title">${html}</div></div>`;
   const backdrop = root.firstElementChild;
   const dialog = backdrop.firstElementChild;
   const close = () => {

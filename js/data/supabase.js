@@ -279,6 +279,10 @@ export const supabaseStore = {
   },
 
   // ---- HRS only (rejected by RLS / function checks for everyone else) ----
+  async cancelInterview(id, reason) {
+    const c = await sb();
+    return fromRow(check(await c.rpc('admin_cancel_interview', { p_id: id, p_reason: String(reason || '').trim() })));
+  },
   async setInterview(id, data) {
     const c = await sb();
     const v = validateInterview(data, { requireLink: true });

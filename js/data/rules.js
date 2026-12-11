@@ -98,6 +98,16 @@ export function hrsSetInterview(c, s) {
     confirmedAt: new Date().toISOString()
   };
 }
+// Admin cancels a requested or confirmed interview. The candidate stays in the same Pool with
+// "รอพิจารณา" and no new 72-hour clock; ชื่อโครงการ / หมายเหตุ are kept.
+export const CANCEL_REASON_MAX = 500;
+export function adminCancelInterview(c, reason) {
+  const why = String(reason || '').trim();
+  if (!c.interviewStatus) throw new Error(`ผู้สมัคร ${c.id} ไม่มีนัดสัมภาษณ์ที่ยกเลิกได้`);
+  if (!why) throw new Error('กรุณาระบุเหตุผลที่ยกเลิกนัด');
+  if (why.length > CANCEL_REASON_MAX) throw new Error(`เหตุผลยาวเกิน ${CANCEL_REASON_MAX} ตัวอักษร`);
+  return { ...c, ...CLEARED_INTERVIEW, projectName: c.projectName || '', remark: c.remark || '', decision: 'รอพิจารณา', holdUntil: null };
+}
 // HRS moves keep the record but reset the decision when the pool changes.
 export function adminMove(c, location) {
   if (c.location === location) return c;

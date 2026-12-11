@@ -8,7 +8,7 @@ import {
 import * as anim from '../anim.js';
 import { newFilterState, positionsOf, applyFilters, groupByPosition, filterBarHTML, updateFilter } from '../filters.js';
 import { CONFIG } from '../config.js';
-import { openInterviewForm, showInterviewDetail } from '../interview.js';
+import { openInterviewForm, showInterviewDetail, openCancelInterview } from '../interview.js';
 import { calendarHTML, monthStart, shiftMonth } from '../calendar.js';
 import { usageHTML, usageSince, downloadUsageCsv } from './usage.js';
 import { testsHTML, testLink, filteredResponses, pickedResponses, compareHTML, COMPARE_MIN, COMPARE_MAX, responseResultHTML, downloadTestCsv } from './tests.js';
@@ -448,11 +448,20 @@ export function mountAdmin(root, { store, session, signOut, onCleanup }) {
       await store.setInterview(c.id, data);
       await reload();
       toast(c.location === POOL ? `จัดนัด ${c.id} แล้ว` : `ยืนยันนัด ${c.id} และแจ้ง ${c.location} แล้ว`);
-    }
+    },
+    onCancel: (reason) => cancelInterview(c, reason)
   });
+  const cancelInterview = async (c, reason) => {
+    await store.cancelInterview(c.id, reason);
+    await reload();
+    toast(c.location === POOL ? `ยกเลิกนัด ${c.id} แล้ว` : `ยกเลิกนัด ${c.id} และแจ้ง ${c.location} แล้ว`);
+  };
   const detail = (c) => showInterviewDetail(c, {
-    actions: [{ id: 'edit', label: c.interviewStatus === 'requested' ? 'ยืนยันนัด' : 'แก้ไขนัด', primary: true }],
-    onAction: () => interviewForm(c)
+    actions: [
+      { id: 'cancel', label: 'ยกเลิกนัด', danger: true },
+      { id: 'edit', label: c.interviewStatus === 'requested' ? 'ยืนยันนัด' : 'แก้ไขนัด', primary: true }
+    ],
+    onAction: (id) => (id === 'cancel' ? openCancelInterview(c, { onConfirm: (reason) => cancelInterview(c, reason) }) : interviewForm(c))
   });
 
   /* ---------- candidate form ---------- */

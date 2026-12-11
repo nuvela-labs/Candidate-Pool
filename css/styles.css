@@ -300,6 +300,32 @@ tbody th { color: var(--ink); border-top: 1px solid #EFEDE7; }
 .modal-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
 .modal-head h2 { font-size: 26px; font-weight: 700; }
 .modal-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }
+/* Admin interview windows (จัดนัด / ยืนยันนัด / ยกเลิกนัด): narrower and tighter than other modals. */
+.modal-compact { width: min(640px, 100%); padding: 22px 24px; gap: 12px; border-radius: 26px; }
+.modal-compact .modal-head h2 { font-size: 21px; }
+.modal-compact .modal-head .muted { font-size: 14px !important; }
+.modal-compact .icon-btn { width: 38px; height: 38px; }
+.modal-compact .info-box { padding: 10px 14px; gap: 10px; border-radius: 16px; font-size: 13px !important; line-height: 1.5; }
+.modal-compact .info-box svg { width: 18px; height: 18px; }
+.modal-compact .form-grid { gap: 10px 12px; }
+.modal-compact .field { gap: 4px; }
+.modal-compact .field label, .modal-compact .field .label, .modal-compact legend.label { font-size: 13px !important; }
+.modal-compact .input { min-height: 40px; padding: 0 12px; border-radius: 12px; font-size: 15px; }
+.modal-compact textarea.input { padding: 10px 12px; min-height: 76px; }
+.modal-compact .seg { padding: 4px; gap: 4px; }
+.modal-compact .seg button { min-height: 36px; font-size: 14px; }
+.modal-compact fieldset { gap: 8px !important; }
+.modal-compact [data-people] { gap: 8px !important; }
+.modal-compact .person-row { padding: 8px; gap: 8px; border-radius: 14px; grid-template-columns: repeat(3, minmax(0, 1fr)) 38px; }
+.modal-compact .person-row .input { min-height: 38px; font-size: 14px; }
+.modal-compact .person-row .icon-btn { width: 38px; height: 38px; }
+.modal-compact .btn { min-height: 40px; padding: 0 16px; font-size: 14px; }
+.modal-compact .field-warn { padding: 6px 10px; font-size: 13px; }
+@media (max-width: 720px) { .modal-compact .person-row { grid-template-columns: minmax(0, 1fr) 38px; } }
+@media (max-width: 560px) { .modal-compact { padding: 18px 16px; } .modal-compact .input { font-size: 16px; } }
+.btn-danger-outline { color: #B42318; border-color: #F1B5AE; background: #fff; }
+.btn-danger-outline:hover { border-color: #B42318; background: #FDECEA; }
+.btn-danger-outline svg { width: 16px; height: 16px; }
 .toast-root { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 60; display: flex; flex-direction: column; gap: 10px; align-items: center; width: max-content; max-width: calc(100% - 32px); }
 .toast { display: flex; align-items: center; gap: 16px; padding: 12px 12px 12px 22px; border-radius: 999px; background: var(--ink); color: #fff; box-shadow: 0 18px 40px rgba(17,17,17,.25); font-size: 15px; }
 .toast.error { background: #8A1C12; }
